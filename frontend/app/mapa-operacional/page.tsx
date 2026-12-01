@@ -121,6 +121,8 @@ export default function MapaOperacionalPage() {
   // (estatus/prioridad/despacho/desde/hasta/q). Se lee una vez al montar.
   const filtro = useRef<{ incidente?: string; tx?: string; fit?: string; estatus?: string; prioridad?: string; despacho?: string; desde?: string; hasta?: string; q?: string }>({});
   const focoHecho = useRef(false);
+  const focoClienteHecho = useRef(false);       // auto-encuadre al sitio del cliente (demo), una vez
+  const clienteScopeRef = useRef<string | null>(null);
   // Transmisión en vivo enviada al mapa (?tx=<id>): recuadro anclado al puntero
   // del incidente, solo mientras la transmisión está activa.
   const [txId, setTxId] = useState<string | null>(null);
@@ -128,6 +130,7 @@ export default function MapaOperacionalPage() {
   const [txPos, setTxPos] = useState<{ x: number; y: number } | null>(null);
   const [mapListo, setMapListo] = useState(false);
   const [mlListo, setMlListo] = useState(false);
+  const [clienteScope, setClienteScope] = useState<string | null>(null); // cliente asignado (demo): acota y auto-encuadra
   const incLoc = useRef<{ lng: number; lat: number } | null>(null);
   const datos = useRef({ guardias, incidentes, camaras, sitios, puntos, capas });
   datos.current = { guardias, incidentes, camaras, sitios, puntos, capas };
@@ -209,6 +212,42 @@ export default function MapaOperacionalPage() {
     return () => { map.off("move", actualizar); map.off("zoom", actualizar); map.off("resize", actualizar); };
   }, [mapListo, txId, incidentes]);
 
+  // Demo: ¿este usuario está acotado a un cliente? (si la columna cliente_id aún no
+  // existe en BD, el error se ignora y el mapa se comporta normal.)
+  useEffect(() => {
+    let cancel = false;
+    (async () => {
+      const { data: u } = await supabase.auth.getUser();
+      const uid = u?.user?.id; if (!uid) return;
+      const { data } = await supabase.from("usuarios_perfil").select("cliente_id").eq("id", uid).maybeSingle();
+      const cli = ((data as any)?.cliente_id as string) ?? null;
+      if (!cancel) { clienteScopeRef.current = cli; setClienteScope(cli); }
+    })();
+    return () => { cancel = true; };
+  }, []);
+
+  // Demo: al abrir, encuadra al sitio principal del cliente asignado con zoom al
+  // límite de su geocerca. Solo para usuarios acotados; una vez; el foco desde CAD
+  // (?incidente/?fit) manda. Los sitios ya vienen acotados por RLS; se toma el
+  // principal (flag datos_adicionales.principal, o el primero con coordenadas).
+  useEffect(() => {
+    if (!clienteScope || focoClienteHecho.current) return;
+    const map = mapRef.current, ml = mlRef.current;
+    if (!map || !ml || !mapListo) return;
+    const f = filtro.current;
+    if (f.incidente || f.fit) return;
+    const lista = datos.current.sitios.filter((s: any) => s?.latitud != null);
+    if (!lista.length) return;
+    const principal = lista.find((s: any) => s?.datos_adicionales?.principal === true || String(s?.datos_adicionales?.principal) === "true") || lista[0];
+    const lat = Number(principal.latitud), lng = Number(principal.longitud);
+    if (!isFinite(lat) || !isFinite(lng)) return;
+    focoClienteHecho.current = true;
+    const r = Number(principal.radio_geofence_m) || 150;
+    const dLat = r / 111320, dLng = r / (111320 * Math.cos((lat * Math.PI) / 180));
+    const b = new ml.LngLatBounds([lng - dLng, lat - dLat], [lng + dLng, lat + dLat]);
+    map.fitBounds(b, { padding: 36, duration: 800 });
+  }, [clienteScope, mapListo, sitios]);
+
   const cargar = useCallback(async () => {
     const f = filtro.current;
     // Incidentes: por defecto los abiertos; con ?incidente=<id> solo ese (aunque
@@ -228,7 +267,7 @@ export default function MapaOperacionalPage() {
     const [{ data: inc }, { data: cam }, { data: sit }, { data: pts }] = await Promise.all([
       incQ,
       supabase.from("camaras").select("id, nombre, estado_operativo, latitud, longitud").eq("estatus", "activo").not("latitud", "is", null),
-      supabase.from("sitios").select("id, nombre, latitud, longitud, radio_geofence_m").eq("estatus", "activo").not("latitud", "is", null),
+      supabase.from("sitios").select("id, nombre, latitud, longitud, radio_geofence_m, datos_adicionales").eq("estatus", "activo").not("latitud", "is", null),
       supabase.from("puntos_control").select("id, nombre, codigo, tipo_punto, latitud, longitud, sitio:sitios(nombre)").eq("estatus", "activo").not("latitud", "is", null),
     ]);
     let incArr = (inc as any[]) ?? [];
@@ -338,7 +377,9 @@ export default function MapaOperacionalPage() {
     const f = filtro.current;
     if (f.incidente || f.fit) return; // el foco desde CAD manda
     const e = getEstadoMapa();
-    if (e.view) map.jumpTo({ center: e.view.center, zoom: e.view.zoom });
+    // Usuario acotado a un cliente (demo): no restaura la vista guardada; el
+    // auto-encuadre al sitio principal se encarga de la vista inicial.
+    if (e.view && !clienteScopeRef.current) map.jumpTo({ center: e.view.center, zoom: e.view.zoom });
     if (e.selInc && e.selInc.latitud != null) dibujarFoco(map, Number(e.selInc.longitud), Number(e.selInc.latitud));
   }
 

@@ -94,8 +94,50 @@ en campo; un operador de consola no se liga a un elemento).
 - Entra a `sgs-two-phi.vercel.app` con ese correo/contraseña. En el **primer login se
   activa el 2FA**: ten a la mano una app de autenticación (Google Authenticator / Authy)
   para escanear el QR. Sin 2FA no se entra a las pantallas internas (requisito del sistema).
-- Al entrar, el menú lateral mostrará **solo** los 22 módulos de arriba y aterrizará en
+- Al entrar, el menú lateral mostrará **solo** los 27 módulos de arriba y aterrizará en
   el Panel Operativo.
+
+## Paso 5 — Acotar los datos al cliente C5 (solo ve lo suyo)
+
+El control de módulos (pasos 1–2) decide **qué pantallas** ve el rol; esto decide **qué
+datos** ve dentro de ellas. Con la migración **`0133_demo_scope_cliente.sql`** aplicada,
+un usuario con **cliente asignado** solo ve la información de **su** cliente/dependencia.
+
+1. Pide al usuario correr la migración `supabase/migrations/0133_demo_scope_cliente.sql`
+   en el SQL editor de Supabase.
+2. Asigna el cliente C5 al usuario de demo (ajusta nombre del cliente y correo):
+
+   ```sql
+   update usuarios_perfil set cliente_id = (
+     select id from clientes where razon_social ilike '%<CLIENTE C5>%' order by creado_en limit 1)
+   where id = (select id from auth.users where email = '<correo_demo_c5>');
+   ```
+
+3. (Opcional) marca el **sitio principal** para el encuadre del mapa (Paso 6):
+
+   ```sql
+   update sitios set datos_adicionales = coalesce(datos_adicionales,'{}'::jsonb) || '{"principal":true}'::jsonb
+   where id = '<id_del_sitio_principal>';
+   ```
+
+**Qué queda acotado** (solo datos del cliente asignado): Panel Operativo, Sitios, Puntos
+de control, Zonas, Accesos, Citas de visitantes, Rol de turnos, Tareas, Rondines y el
+Mapa Operativo. **Sin cliente asignado** (administrador, operador, etc.) se ve todo, como
+siempre — el cambio **no afecta** a los demás usuarios.
+
+> **Pendiente de esquema (no acotado aún):** Guardias (personal), Credenciales (por
+> persona), CAD (`llamadas_cad`) y los dos contadores "dentro" del Panel no están ligados
+> a un cliente en la base, así que podrían mostrar datos de otros. Para la demo, usa datos
+> sembrados solo del cliente C5 en esas tablas, o pídeme extender el scoping (requiere
+> agregarles una llave de cliente).
+
+## Paso 6 — Mapa Operativo centrado en el sitio C5
+
+Con el usuario acotado (Paso 5), el **Mapa Operativo** abre automáticamente **centrado en
+el sitio principal** del cliente, con **zoom al límite de su geocerca** (usa
+`radio_geofence_m` del sitio). Si hay varios sitios, toma el marcado con
+`datos_adicionales.principal = true`; si no, el primero con coordenadas. Los demás usuarios
+conservan su vista guardada.
 
 ---
 
