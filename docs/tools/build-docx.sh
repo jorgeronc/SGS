@@ -10,6 +10,7 @@ PANDOC_OPTS=(--toc --toc-depth=3 -V lang=es-MX --standalone)
 
 TECNICOS=(
   "SGS-Modulos-y-Funciones"
+  "SGS-Modulos-y-Funciones-C5"
   "SGS-OnPremise-Arquitectura-Seguridad"
   "SGS-OnPremise-Manual-Implementacion"
   "SGS-Secure-Access"

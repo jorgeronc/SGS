@@ -31,6 +31,9 @@ Documento de referencia · **Versión 1.0 · Diciembre 2026**
 | Módulo | Funciones |
 |---|---|
 | **Panel Operativo** | Tablero con el pulso diario del centro: indicadores clave, actividad reciente y accesos rápidos. Se refresca al volver a la pestaña. |
+| **Tablero de supervisores** | Tablero por supervisor y fecha: instalaciones asignadas, % de instalaciones visitadas (GPS dentro de geocerca), brechas de relevo y cumplimiento de rondines. Para coordinador/administrador/operador. |
+
+![Panel Operativo — pulso diario del centro y tablero de supervisores](assets/modulos-c5/placeholder.png){width=15cm}
 
 ## 2. Central de Operaciones
 
@@ -43,6 +46,8 @@ Documento de referencia · **Versión 1.0 · Diciembre 2026**
 | **Directorio de autoridades** | Contactos de autoridades y emergencias por jurisdicción. |
 | **Evidencias** | Repositorio de fotos/video con folio y cadena de custodia; origen (tarea, incidente, rondín, acceso). |
 | **Alerta general** | Difusión de una alerta a toda la operación del centro. |
+
+![Central de Operaciones — Despacho (CAD), Mapa Operativo y Videovigilancia](assets/modulos-c5/placeholder.png){width=15cm}
 
 ## 3. Vigilancia en instalaciones
 
@@ -58,6 +63,8 @@ Documento de referencia · **Versión 1.0 · Diciembre 2026**
 
 **Relevo automático (barrido):** proceso que cada pocos minutos detecta posiciones sin cobertura (turno vigente con elementos asignados, pero ninguno en línea dentro de la geocerca pasado el margen) y abre un chat con central + coordinador + supervisor (con push), indicando instalación, turno, fecha y hora de cambio; se cierra solo al restablecerse la cobertura.
 
+![Vigilancia en instalaciones — rol de turnos, rondines y supervisión](assets/modulos-c5/placeholder.png){width=15cm}
+
 ## 4. Control de Acceso
 
 | Módulo | Funciones |
@@ -65,14 +72,19 @@ Documento de referencia · **Versión 1.0 · Diciembre 2026**
 | **Bitácora de accesos** | Entradas/salidas de personas y vehículos a las instalaciones; un acceso rechazado genera incidente. Vista imprimible. |
 | **Citas de visitantes** | Agenda de visitas por instalación; el elemento elige instalación, fecha/hora y **quién solicita**; genera un **enlace de un solo uso** (Copiar/WhatsApp). El visitante autoregistra datos y vehículo; el link se destruye al enviar. Detalle con el link reeditable; botón **Emitir credencial de visitante** que prellena el alta por folio. |
 | **Credenciales** | Emisión por tipo (Empleado/Guardia/Visitante/Servicio) con QR/NFC/temporal, foto y acceso por instalaciones/zonas; **QR de visitante válido 12 h** desde emisión. Plantillas de impresión por tipo. Vista/impresión CR80. |
+| **Zonas de control** | Zonas dentro de cada instalación, **restringidas por horario**; definen a qué áreas da acceso cada credencial. |
+
+![Control de Acceso — bitácora de accesos, credenciales y zonas de control](assets/modulos-c5/placeholder.png){width=15cm}
 
 ## 5. Recursos y personal
 
 | Módulo | Funciones |
 |---|---|
 | **Guardias / elementos** | Alta de personal (persona + datos laborales, categoría, placa); vínculo cuenta↔elemento para la app móvil. |
-| **Unidades y equipos** | Catálogos de recursos (unidades/patrullas, smartphones-bodycam y otros) con folio, estatus y cadena de resguardo. *(Armamento y comunicación disponibles como catálogos opcionales.)* |
+| **Catálogos de recursos** | Unidades/patrullas, **armamento**, equipos de **comunicación** (radios), **smartphones-bodycam** (dispositivo) y **otros equipos**; cada recurso con folio, estatus y **cadena de resguardo**. |
 | **Auditoría (bitácora)** | Registro inmutable de altas, cambios (antes/después completos), cancelaciones y consultas; filtros por fecha/acción/módulo/usuario; **descarga CSV/Excel solo administrador**. Retención configurable. |
+
+![Recursos y personal — guardias/elementos y catálogos de recursos](assets/modulos-c5/placeholder.png){width=15cm}
 
 ## 6. App móvil (elemento y supervisor)
 
@@ -87,6 +99,8 @@ Documento de referencia · **Versión 1.0 · Diciembre 2026**
 | **Bodycam** | Grabación HD local por segmentos (servicio en primer plano), transmisión en vivo (WebRTC) y evidencia ligada al origen (incidente/tarea/acceso). |
 | **Chat** | Canales con no leídos y push (incl. avisos de relevo). |
 | **Gate de sesión** | El elemento/supervisor solo entra con un turno que cubra la hora; la sesión se cierra al terminar el turno. |
+
+![App móvil del elemento — turno, rondín, incidentes y bodycam](assets/modulos-c5/placeholder.png){width=15cm}
 
 ## 7. Administración y seguridad de la plataforma
 
@@ -112,9 +126,6 @@ Documento de referencia · **Versión 1.0 · Diciembre 2026**
 ### Opcionales (disponibles, fuera del paquete base C5)
 
 - **Horas trabajadas** (reporte por periodo e instalación/área, exporta CSV/Excel).
-- **Zonas de control** (zonas por instalación restringidas por horario).
-- **Tablero de supervisores** (por supervisor y fecha: instalaciones asignadas, % visitadas, brechas de relevo).
-- **Armamento / Comunicación** (catálogos de recursos).
 
 ### Fuera de alcance (no aplica a C4/C5)
 
