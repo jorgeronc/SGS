@@ -31,6 +31,7 @@ y palomea exactamente estas casillas (están agrupadas igual que en pantalla):
 | Grupo (como se ve) | Casillas a marcar | href |
 |---|---|---|
 | **Panel de Información** | Panel Operativo | `/` |
+| | Tablero de supervisores | `/supervisores` |
 | **Central de Operaciones** | Central / Despacho | `/cad` |
 | | Mapa Operativo | `/mapa-operacional` |
 | | Videovigilancia | `/videovigilancia` |
@@ -48,12 +49,16 @@ y palomea exactamente estas casillas (están agrupadas igual que en pantalla):
 | **Control de Acceso** | Bitácora de accesos | `/accesos` |
 | | Citas visitantes | `/citas-visitantes` |
 | | Credenciales | `/credenciales` |
+| | Zonas de control | `/zonas` |
 | **Administración** | Guardias | `/personal` |
 | | Unidades | `/patrullas` |
+| | Armamento | `/armamento` |
+| | Comunicación | `/comunicacion` |
 | | Smartphones | `/bodycams` |
+| | Otros equipos | `/otros` |
 | | Auditoría | `/bitacora` |
 
-**Total: 22 módulos.** Clic **Guardar módulos del rol**.
+**Total: 27 módulos.** Clic **Guardar módulos del rol**.
 
 **Dejar SIN marcar** (quedan ocultos al cliente): todo **Seguridad logística**,
 **Copiloto IA**, **Cumplimiento / Metas de SLA**, **Contratos / Tablero de contratos /
@@ -65,8 +70,10 @@ Clientes**, **Citas CEDIS**, **Proveedores**, **Reportes SLA** y todo **Configur
 ### Opcionales (según lo que se quiera lucir)
 
 - Rol de turnos con horas: añade **Horas trabajadas** (`/reporte-horas`).
-- Si el centro maneja zonas / armamento / radios: **Zonas de control** (`/zonas`),
-  **Armamento** (`/armamento`), **Comunicación** (`/comunicacion`).
+
+> **Zonas de control**, **Tablero de supervisores** y los **catálogos de recursos**
+> (armamento, comunicación, otros equipos) ya están **dentro de los 27 módulos base**,
+> alineado con `SGS-Modulos-y-Funciones-C5.md`.
 
 ## Paso 3 — Crear el usuario (pestaña **Usuarios**)
 
