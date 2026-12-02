@@ -135,6 +135,7 @@ export default function EvidenciaDetallePage() {
       {(evidencia as any).datos_adicionales?.video_ruta && (
         <VideoEvidencia
           ruta={(evidencia as any).datos_adicionales.video_ruta}
+          rutas={(evidencia as any).datos_adicionales.video_rutas}
           duracion={(evidencia as any).datos_adicionales.duracion_seg}
           evidenciaId={evidencia.id}
           yaTienePoster={Array.isArray(evidencia.fotografias) && !!evidencia.fotografias[0]}
