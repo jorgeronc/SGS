@@ -35,6 +35,38 @@ Documento de referencia · **Versión 1.0 · Diciembre 2026**
 - Cuenta/proyecto Supabase bajo control del cliente (región/jurisdicción que exija).
 - Alojamiento del frontend (p. ej. Vercel o contenedor Node 20 en su nube).
 
+### Dimensionamiento del almacenamiento de video (bodycam + alertas)
+
+El video de **bodycam** y de **alertas de pánico** es el principal factor de crecimiento del disco. Dimensionarlo correctamente evita quedarse sin espacio. *(La videovigilancia de cámaras fijas / VMS ISS es un almacenamiento **aparte y mucho mayor**, que vive **local** en el VMS del cliente, no en SGS.)*
+
+**Tasas reales (del comportamiento del sistema):**
+
+- **Bodycam (graba el teléfono):** 720p; cada archivo se corta a **~45 MB o 5 min** (lo que ocurra primero). Rinde **≈ 1.35–2.7 GB por hora grabada** (≈ 22–45 MB/min; varía por teléfono, no hay compresión fija).
+- **Alerta de pánico (graba el navegador del despacho):** 720p, **tope 5 min**, **8–22 MB/min** → una alerta de 5 min ≈ **40–110 MB**.
+
+**Fórmula de estimación:**
+
+> **GB ≈ nº de equipos × horas grabadas al día × días × (1.35 a 2.7 GB/hora)**
+>
+> o, por video: **GB ≈ nº de videos × duración promedio (min) × (0.022 a 0.045 GB/min)**
+
+**Ejemplo (90 días):** 5 teléfonos × 2 videos/turno × 2 turnos de 12 h = **20 videos/día → 1,800 videos** en 90 días. El peso total depende de la **duración promedio** de cada video:
+
+| Duración prom. / video | Peso por video (bajo / alto) | **Total 1,800 videos (bajo / alto)** |
+|---|---|---:|
+| 5 min | 110 / 225 MB | **~200 / 405 GB** |
+| 10 min | 220 / 450 MB | **~396 / 810 GB** |
+| 15 min | 330 / 675 MB | **~594 GB / 1.2 TB** |
+| 20 min | 440 / 900 MB | **~792 GB / 1.6 TB** |
+
+**Recomendación de aprovisionamiento (retención 90 días):**
+
+- **Caso típico** (clips ~10 min): **≈ 400–810 GB** → aprovisionar **~1 TB** con holgura.
+- **Clips cortos** (~5 min / alertas): ~200–400 GB. **Clips largos** (~20 min): hasta ~1.6 TB.
+- La **retención de 90 días** significa que ese volumen es el **acumulado en régimen** (lo que cumple 90 días se purga); dimensiona el disco para ese pico, no lo multipliques por más periodos.
+- **Teléfonos:** con bloques de ~1 min, una grabación continua puede ocupar **>20 GB** en el equipo antes de descargarse; usa teléfonos con buen almacenamiento y descarga la bodycam con frecuencia.
+- **Calibrar:** como el tamaño varía por equipo, conviene **medir los videos ya guardados** en el bucket `videos` (`bodycam_local/`, `transmisiones/`) para obtener los MB/hora reales de los teléfonos en uso y ajustar el disco.
+
 ---
 
 ## 2. Red, seguridad y certificados
