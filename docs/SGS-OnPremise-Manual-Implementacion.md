@@ -73,7 +73,6 @@ Reúnelos **antes** de empezar. Nunca se comitean al repo.
 | `ANTHROPIC_API_KEY` | `copiloto` | Si se usa IA | Modelo `claude-opus-4-8`; requiere egress |
 | `WINDY_API_KEY` | `camara_vista` | Si aplica | Proveedor de vista de cámara; requiere egress |
 | `NEXT_PUBLIC_LOCATIONIQ_KEY` / `EXPO_PUBLIC_LOCATIONIQ_KEY` | Mapas (geocodificación) | Mapas | LocationIQ; OSM como fallback |
-| `EXPO_PUBLIC_TOMTOM_API_KEY` | Ruteo de despacho (móvil) | Ruteo | Solo app móvil |
 | `NEXT_PUBLIC_TURN_URL` / `_USERNAME` / `_CREDENTIAL` y `EXPO_PUBLIC_TURN_*` | Video en vivo (WebRTC) | Video en vivo | Servidor TURN (Metered o self-host coturn) |
 | `NEXT_PUBLIC_PMTILES_URL` | Mapa base offline (opcional) | No | Tiles self-host |
 
@@ -268,7 +267,7 @@ cd mobile
 npx expo install --fix
 eas env:create --environment preview --name EXPO_PUBLIC_SUPABASE_URL  --value "https://api-sgs.midependencia.gob.mx"
 eas env:create --environment preview --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value "<anon_key>"
-# Según módulos: EXPO_PUBLIC_LOCATIONIQ_KEY, EXPO_PUBLIC_TOMTOM_API_KEY, EXPO_PUBLIC_TURN_*
+# Según módulos: EXPO_PUBLIC_LOCATIONIQ_KEY, EXPO_PUBLIC_TURN_*
 eas build --profile preview --platform android   # genera el APK instalable
 ```
 
@@ -307,7 +306,7 @@ Si el despliegue es **aislado**, estas funciones necesitan egress controlado o s
 | Push a móviles | FCM / Expo | Sin notificaciones push (la app sigue consultando) |
 | Copiloto IA | Anthropic | Desactivar Copiloto |
 | Vista de cámara (`camara_vista`) | Proveedor (`WINDY_API_KEY`) | Usar VMS local (ISS SecurOS) sin esa función |
-| Mapas / geocodificación | LocationIQ / TomTom | Usar OSM/tiles self-host (`PMTILES_URL`) |
+| Mapas / geocodificación | LocationIQ (sin ruteo) | Usar OSM/tiles self-host (`PMTILES_URL`) |
 | Video en vivo (WebRTC) | TURN (Metered) | Desplegar **coturn** interno y apuntar `TURN_*` ahí |
 | Embeddings RAG | — (gte-small dentro de Supabase) | Sin dependencia externa |
 

@@ -42,10 +42,28 @@ Documento de referencia · **Versión 1.0 · Diciembre 2026**
 - **Dominios internos** para web y backend (p. ej. `sgs.midependencia.gob.mx`, `api-sgs.midependencia.gob.mx`).
 - **Certificados TLS** (CA interna o pública) para ambos dominios.
 - **Reverse-proxy** (Nginx/IIS) o equivalente, y reglas de **firewall**.
-- **Política de salida a internet (egress)**: lista blanca por host para las funciones que lo requieren (mapas, push/FCM, TURN, VMS en nube). En modo **aislado**, esos módulos se desactivan o usan alternativas self-host.
+- **Salida a internet (egress):** lista blanca por host para las funciones que lo requieren; en intranet aislada se usan alternativas self-host o se desactivan (ver *Topología de red* abajo).
 - **Servidor de correo (SMTP)** interno si se habilitará recuperación/alta por correo.
 - Directorio corporativo / **SSO** (si se desea integrar identidades — a evaluar).
 - Requisitos de **auditoría y hardening** propios de la dependencia (para el equipo de TI).
+
+### Topología de red (elegir una)
+
+Caso típico de C5: el **servidor y la web de consola viven en la intranet**, sin acceso desde el exterior. Hay que definir cómo llega la **app móvil en campo** y cómo se alcanzan los **servicios de terceros**. Tres opciones:
+
+- **Opción 1 — Intranet pura (aislada, sin internet).** Web y backend solo accesibles dentro de la red; la **app móvil funciona solo en WiFi interno** (no en campo con datos). Sin egress: **mapas con tiles self-host** (OSM/PMTiles), **sin notificaciones push**, **TURN con coturn interno** para video en vivo. ISS local. Máxima soberanía, menor movilidad.
+- **Opción 2 — Intranet con endpoint de backend publicado (recomendada si hay guardias en campo).** La **web de consola permanece solo-intranet**; se publica hacia internet **únicamente el endpoint del backend/API** (reverse-proxy + TLS/WAF) para que la **app móvil llegue desde datos móviles**. Egress **controlado** (lista blanca) hacia los terceros que se usen. ISS local.
+- **Opción 3 — App móvil por VPN (sin exponer el backend).** La app conecta **solo vía VPN** del cliente (perfil en el MDM). No se publica nada a internet; el egress a terceros se maneja por la salida controlada de la red. ISS local.
+
+**Entrante vs. saliente (para el firewall):**
+
+| Flujo | Quién / qué | Por qué | En intranet |
+|---|---|---|---|
+| **Entrante** (internet → servidor) | App móvil en campo → **API del backend** (Supabase/PostgREST/Realtime/Storage) | Que el guardia use la app fuera de la red | Solo con Opción 2 (endpoint publicado) o Opción 3 (VPN). La **web de consola NO se publica**. |
+| **Saliente** (servidor/app → internet) | **LocationIQ** (mapas), **FCM/Expo** (push), **TURN** (video en vivo) | Funciones que dependen de terceros | Lista blanca por host, o self-host (OSM/PMTiles, coturn) / desactivar (push) |
+| **Solo local** (sin internet) | **ISS SecurOS** (VMS), Postgres, web de consola, almacenamiento de evidencia/video | Viven en la red del cliente | Nunca salen a internet |
+
+> **Decisión clave:** si los guardias usan la app **en campo** (fuera de la intranet), se requiere **Opción 2 o 3**; si solo operan dentro de las instalaciones con WiFi interno, basta **Opción 1**. En todos los casos **ISS/VMS es local** y el **almacenamiento de evidencia/video queda en la red del cliente**. Los mapas y la geocodificación (LocationIQ) pueden reemplazarse por **OSM/tiles self-host** si no se quiere egress.
 
 ---
 
@@ -55,13 +73,14 @@ El cliente provee (o autoriza contratar) las llaves de los servicios que use su 
 
 | Servicio | ¿Para qué módulo? | Qué debe proporcionar | ¿Obligatorio? |
 |---|---|---|---|
-| **Mapas — LocationIQ** | Mapa Operativo, geocodificación | API key (`LOCATIONIQ_KEY`) | Sí (o usar OSM/tiles self-host) |
-| **Mapas — TomTom** | Ruteo de despacho (app móvil) | API key (`TOMTOM_API_KEY`) | Si se usa ruteo móvil |
+| **Mapas — LocationIQ** | Mapa Operativo, geocodificación | API key (`LOCATIONIQ_KEY`) — requiere egress | Sí, **o** OSM/tiles self-host (sin egress) |
 | **TURN (video en vivo)** | Alerta de pánico / bodycam en vivo (WebRTC) | Servidor TURN (Metered o **coturn** self-host): URL, usuario, credencial | Si se usa video en vivo |
-| **Push — FCM + EAS** | Notificaciones (tareas, despachos, chat) | Proyecto Firebase (`google-services.json`) + cuenta de servicio FCM V1 en EAS | Si se usa la app móvil con push |
+| **Push — FCM + EAS** | Notificaciones (tareas, despachos, chat) | Proyecto Firebase (`google-services.json`) + cuenta de servicio FCM V1 en EAS — requiere egress | Si se usa la app móvil con push (se desactiva en intranet pura) |
 | **Proveedor de vista de cámara** | Videovigilancia (snapshot server-side) | API key del proveedor configurado | Si aplica a su integración |
-| **VMS — ISS SecurOS** (u otro) | Videovigilancia integrada | Credenciales/endpoint del VMS y alcance de integración | Si integra su VMS |
+| **VMS — ISS SecurOS** (u otro) | Videovigilancia integrada | Credenciales/endpoint del VMS; **local en la red del cliente (sin internet)** | Si integra su VMS |
 
+> **No se usa TomTom ni ruteo/ETA** (SGS no calcula rutas; eso era de SCP). LocationIQ es solo para **mapas/tiles y geocodificación**.
+>
 > Las llaves **públicas por diseño** (anon key de Supabase, tiles) no son secretas. Las **secretas** (service_role, tokens de proveedores) se cargan en el backend, nunca en el navegador.
 
 ---
@@ -95,7 +114,8 @@ El cliente entrega esta información (hojas/CSV o capturada en sesión asistida)
 | **Etiquetas QR / NFC** | Puntos de control (rondín) | Impresión/colocación de QR o tags NFC en cada punto |
 | **Impresora de credenciales + tarjetas** | Módulo Credenciales | Impresora **CR80** (PVC) y tarjetas; opcional lectores QR/NFC en caseta |
 | **Estaciones de consola** | Operadores del C5 (web) | PC/monitores; segundo monitor para el **mapa a pantalla completa** |
-| **Conectividad de campo** | App móvil | Datos/WiFi para los elementos (la app opera **offline** y sincroniza al reconectar) |
+| **Conectividad de campo** | App móvil | Según la *Topología de red*: WiFi interno (Opción 1), datos móviles al endpoint publicado (Opción 2) o **VPN** (Opción 3). La app opera **offline** y sincroniza al reconectar |
+| **MDM / gestión de dispositivos** | Distribuir la app y (si aplica) la VPN | Opcional pero recomendado: instalar el APK de EAS y el perfil de VPN en los teléfonos |
 
 ---
 
@@ -165,7 +185,8 @@ El cliente valida, con datos reales, al menos:
 
 - [ ] Servidor(es)/infra lista (o proyecto Supabase del cliente).
 - [ ] Dominios + certificados TLS + reglas de firewall/egress.
-- [ ] Llaves: mapas, TURN, FCM/EAS, VMS (según módulos activos).
+- [ ] **Topología de red elegida** (intranet pura / endpoint de backend publicado / VPN) y firewall/egress acordes; **ISS/VMS local**.
+- [ ] Llaves: mapas (o tiles self-host), TURN (o coturn), FCM/EAS (si hay push), VMS (según módulos activos).
 - [ ] Datos maestros entregados (instalaciones con geocerca, puntos, elementos, recursos, directorio).
 - [ ] Hardware: cámaras/VMS, smartphones Android, etiquetas QR/NFC, impresora CR80 + tarjetas, estaciones de consola.
 - [ ] Usuarios de consola y roles definidos (25 incluidos).

@@ -57,7 +57,7 @@ Escanea el **QR** con Expo Go (Android). **Verificación local:** `npx tsc --noE
 ## Mapas
 
 - **LocationIQ** (tiles/geocode) renderizado con **Leaflet dentro de un WebView** (`react-native-webview`), helpers en `src/lib/geo.ts`, con **OSM** como fallback. Llave en `EXPO_PUBLIC_LOCATIONIQ_KEY`.
-- **TomTom** solo para el ruteo de despacho (ruta + tráfico + ETA): `EXPO_PUBLIC_TOMTOM_API_KEY`.
+- **Sin ruteo ni ETA** en SGS (el despacho con ruta/tráfico era de SCP); **no se usa TomTom**.
 
 ## Notas
 

@@ -126,7 +126,7 @@ Para clientes que exigen datos en su propia infraestructura (gobierno, corporati
 | TURN (Metered) | Video en vivo (WebRTC) | Minutos de transmisión | Por uso |
 | Anthropic | Copiloto IA | Consultas / tokens | Por uso |
 | ISS SecurOS / VMS | Videovigilancia integrada | Integración + cámaras | Proyecto + licencia del cliente |
-| LocationIQ / TomTom | Geocodificación / rutas | Llamadas | Cuota / plan |
+| LocationIQ | Geocodificación / mapas | Llamadas | Cuota / plan |
 | FCM / Expo push | Notificaciones | Envíos | Gratis / uso |
 
 ---
