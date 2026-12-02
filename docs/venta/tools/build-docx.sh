@@ -18,6 +18,7 @@ gen() {  # gen <md> <docx>
 gen "$HERE/SGS-Propuesta-Comercial.md" "$HERE/SGS-Propuesta-Comercial.docx"
 gen "$HERE/SGS-Precios.md"             "$HERE/SGS-Precios.docx"
 gen "$HERE/SGS-Precios-Interno.md"     "$HERE/SGS-Precios-Interno.docx"
+gen "$HERE/SGS-Cotizacion-C5-Estandar.md" "$HERE/SGS-Cotizacion-C5-Estandar.docx"
 gen "$HERE/SGS-Flujo-Operativo.md"     "$HERE/SGS-Flujo-Operativo.docx"
 # Comparativa (docs/)
 gen "$ROOT/SGS-vs-Clave10-Comparativa.md" "$HERE/SGS-vs-Clave10-Comparativa.docx"
