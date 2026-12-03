@@ -183,7 +183,16 @@ export default function DespachoRecursos({ llamadaId, sitioId, editable, onDespa
             style={{ ...box, marginBottom: 10 }}>
             {cabe("Recursos posibles a despachar", openR, () => setOpenR((v) => !v))}
             {openR && <div>
-              {guardias.filter((r) => !yaDespachado(r)).length + propios.filter((r) => !yaDespachado(r)).length === 0 && <div style={{ fontSize: 12.5, color: "var(--sc-text-soft)" }}>Sin recursos disponibles para despachar.</div>}
+              {/* Los guardias despachables son los del rol de turnos ACTIVO de hoy para
+                  este sitio. Si no aparecen, se explica por qué (sin sitio o sin turno). */}
+              {guardias.length === 0 && (
+                <div style={{ fontSize: 12.5, color: "var(--sc-text-soft)", marginBottom: 6 }}>
+                  {!sitioId
+                    ? "Este incidente no tiene un sitio asignado, así que no hay guardias de sitio para despachar (asigna el sitio al registrar el incidente)."
+                    : <>No hay guardias en turno activo hoy para este sitio. Actívalo en <a href="/turnos" style={{ color: "var(--sc-btn,#f4a03f)" }}>Rol de turnos</a>.</>}
+                </div>
+              )}
+              {guardias.filter((r) => !yaDespachado(r)).length + propios.filter((r) => !yaDespachado(r)).length === 0 && guardias.length > 0 && <div style={{ fontSize: 12.5, color: "var(--sc-text-soft)" }}>Sin recursos disponibles para despachar.</div>}
               {guardias.filter((r) => !yaDespachado(r)).map(item)}{propios.filter((r) => !yaDespachado(r)).map(item)}
             </div>}
           </div>

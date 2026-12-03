@@ -8,6 +8,7 @@ import type { LlamadaCad } from "@/lib/types";
 import { CatalogoSelect } from "@/app/components/CatalogoSelect";
 import { reportesCercanos, type RegistroSimilar } from "@/lib/duplicados";
 import AvisoDuplicados from "@/app/components/AvisoDuplicados";
+import { getFiltrosCad, setFiltrosCad, limpiarFiltrosCadAlCerrarSesion } from "@/lib/cadFiltrosEstado";
 import { unidadesPorLlamada, DESPACHO_LABEL, DESPACHO_COLOR, type UnidadDespacho } from "@/lib/despachos";
 
 // Central / Despacho (seguridad privada) — rediseño tipo consola CAD.
@@ -97,21 +98,23 @@ export default function CentralDespachoPage() {
   const [llamadasKpi, setLlamadasKpi] = useState<LlamadaCad[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [limite, setLimite] = useState(50);
+  // Filtros guardados de la sesión (persisten entre módulos hasta cerrar sesión).
+  const guardado = getFiltrosCad();
+  const [limite, setLimite] = useState(guardado?.limite ?? 50);
   const [enVivo, setEnVivo] = useState<Set<string>>(new Set());
   const [unidades, setUnidades] = useState<Record<string, UnidadDespacho>>({});
   const [ahora, setAhora] = useState<Date | null>(null); // reloj vivo (null en SSR -> sin mismatch)
 
   // Filtros. Filtro inicial (hasta pulsar "Limpiar filtros"): incidentes de HOY
   // (día calendario local) con estatus Activo.
-  const [fEstatus, setFEstatus] = useState("activo");
-  const [fPrioridad, setFPrioridad] = useState("");
-  const [fDespacho, setFDespacho] = useState("");
-  const [fDesde, setFDesde] = useState("");
-  const [fHasta, setFHasta] = useState("");
-  const [preset, setPreset] = useState<"hoy" | "7" | "30" | "">("");
-  const [fUbicacion, setFUbicacion] = useState("");
-  const [fGuardia, setFGuardia] = useState("");
+  const [fEstatus, setFEstatus] = useState(guardado?.estatus ?? "activo");
+  const [fPrioridad, setFPrioridad] = useState(guardado?.prioridad ?? "");
+  const [fDespacho, setFDespacho] = useState(guardado?.despacho ?? "");
+  const [fDesde, setFDesde] = useState(guardado?.desde ?? "");
+  const [fHasta, setFHasta] = useState(guardado?.hasta ?? "");
+  const [preset, setPreset] = useState<"hoy" | "7" | "30" | "">(guardado?.preset ?? "");
+  const [fUbicacion, setFUbicacion] = useState(guardado?.ubicacion ?? "");
+  const [fGuardia, setFGuardia] = useState(guardado?.guardia ?? "");
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(true);
   const [masFiltros, setMasFiltros] = useState(false);
 
@@ -131,8 +134,19 @@ export default function CentralDespachoPage() {
   const formRef = useRef<HTMLFormElement | null>(null);
 
   useEffect(() => { const t = setInterval(() => setAhora(new Date()), 1000); setAhora(new Date()); return () => clearInterval(t); }, []);
-  // Filtro inicial "Hoy": se fija en cliente (evita desajuste de zona horaria en SSR).
-  useEffect(() => { aplicarPreset("hoy"); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  // Al entrar al módulo: limpia los filtros al cerrar sesión (una vez) y, si NO hay
+  // filtros guardados de la sesión, aplica el default "Hoy". Si los hay (venimos de
+  // navegar por otros módulos), se conservan los guardados.
+  useEffect(() => {
+    limpiarFiltrosCadAlCerrarSesion();
+    if (!getFiltrosCad()) aplicarPreset("hoy");
+    /* eslint-disable-next-line react-hooks/exhaustive-deps */
+  }, []);
+
+  // Guarda los filtros de la sesión en cada cambio (persisten entre módulos).
+  useEffect(() => {
+    setFiltrosCad({ estatus: fEstatus, prioridad: fPrioridad, despacho: fDespacho, desde: fDesde, hasta: fHasta, preset, ubicacion: fUbicacion, guardia: fGuardia, limite });
+  }, [fEstatus, fPrioridad, fDespacho, fDesde, fHasta, preset, fUbicacion, fGuardia, limite]);
 
   useEffect(() => {
     supabase.from("sitios").select("id, nombre, latitud, longitud, cliente:clientes(razon_social)")

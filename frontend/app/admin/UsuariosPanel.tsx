@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import type { UsuarioAdmin } from "@/lib/types";
 
@@ -19,6 +19,8 @@ export default function UsuariosPanel() {
   const [nPass, setNPass] = useState("");
   const [nRol, setNRol] = useState<string>("guardia");
   const [creando, setCreando] = useState(false);
+  // Orden de la tabla (columna + dirección).
+  const [orden, setOrden] = useState<{ col: "email" | "nombre" | "rol" | "activo" | "creado_en"; dir: "asc" | "desc" }>({ col: "creado_en", dir: "desc" });
   const [roles, setRoles] = useState<{ clave: string; nombre: string }[]>([]);
   const opcionesRol = roles.length ? roles : ROLES_FALLBACK.map((r) => ({ clave: r, nombre: r }));
   // Vínculo usuario ↔ guardia (para que la app móvil auto-resuelva "Mi elemento").
@@ -109,6 +111,33 @@ export default function UsuariosPanel() {
     cargar();
   }
 
+  function ordenarPor(col: typeof orden.col) {
+    setOrden((o) => (o.col === col ? { col, dir: o.dir === "asc" ? "desc" : "asc" } : { col, dir: col === "creado_en" ? "desc" : "asc" }));
+  }
+  const usuariosOrdenados = useMemo(() => {
+    const val = (u: UsuarioAdmin, c: typeof orden.col): string | number => {
+      switch (c) {
+        case "email": return (u.email ?? "").toLowerCase();
+        case "nombre": return (u.nombre ?? "").toLowerCase();
+        case "rol": return (u.rol ?? "").toLowerCase();
+        case "activo": return u.activo ? 1 : 0;
+        case "creado_en": return u.creado_en ?? "";
+      }
+    };
+    const dir = orden.dir === "asc" ? 1 : -1;
+    return [...usuarios].sort((a, b) => {
+      const va = val(a, orden.col), vb = val(b, orden.col);
+      return (va < vb ? -1 : va > vb ? 1 : 0) * dir;
+    });
+  }, [usuarios, orden]);
+
+  // Encabezado ordenable.
+  const Th = ({ col, children }: { col: typeof orden.col; children: React.ReactNode }) => (
+    <th onClick={() => ordenarPor(col)} style={{ cursor: "pointer", userSelect: "none", whiteSpace: "nowrap" }} title="Ordenar">
+      {children}{orden.col === col ? (orden.dir === "asc" ? " ▲" : " ▼") : " ↕"}
+    </th>
+  );
+
   return (
     <>
       <p style={{ fontSize: 13, color: "#555" }}>Alta de usuarios, roles y estado. Solo administrador.</p>
@@ -143,10 +172,10 @@ export default function UsuariosPanel() {
       ) : (
         <table>
           <thead>
-            <tr><th>Correo</th><th>Nombre</th><th>Rol</th><th>Guardia (app)</th><th>Activo</th><th>Alta</th><th></th></tr>
+            <tr><Th col="email">Correo</Th><Th col="nombre">Nombre</Th><Th col="rol">Rol</Th><th>Guardia (app)</th><Th col="activo">Activo</Th><Th col="creado_en">Alta</Th><th></th></tr>
           </thead>
           <tbody>
-            {usuarios.map((u) => (
+            {usuariosOrdenados.map((u) => (
               <tr key={u.id}>
                 <td>{u.email ?? "—"}</td>
                 <td><input value={u.nombre ?? ""} onChange={(e) => editar(u.id, "nombre", e.target.value)} /></td>
