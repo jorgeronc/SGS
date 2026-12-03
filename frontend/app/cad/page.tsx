@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
@@ -91,6 +91,10 @@ function Pastilla({ activo, onClick, children, color }: { activo: boolean; onCli
 export default function CentralDespachoPage() {
   const router = useRouter();
   const [llamadas, setLlamadas] = useState<LlamadaCad[]>([]);
+  // Conjunto para los KPIs (tablero): activos + los de hoy. Es independiente del
+  // filtro histórico de la lista, para que el tablero no quede en cero al buscar
+  // incidentes antiguos.
+  const [llamadasKpi, setLlamadasKpi] = useState<LlamadaCad[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [limite, setLimite] = useState(50);
@@ -142,17 +146,52 @@ export default function CentralDespachoPage() {
     return () => clearTimeout(t);
   }, [direccion, latitud, longitud]);
 
-  async function cargarLlamadas() {
+  // Lista: los filtros (fecha, estatus, prioridad, despacho) se empujan al SERVIDOR.
+  // Antes se traía todo con select("*") y Supabase corta en 1000 filas (las más
+  // recientes), así que los incidentes antiguos ya cerrados nunca llegaban y el
+  // filtro por rango de fechas no encontraba nada.
+  const cargarLlamadas = useCallback(async () => {
     setCargando(true);
-    const { data, error } = await supabase.from("llamadas_cad").select("*").order("fecha_recepcion", { ascending: false });
+    let q = supabase.from("llamadas_cad").select("*");
+    if (fEstatus) q = q.eq("estatus", fEstatus);
+    if (fPrioridad) q = q.eq("prioridad", fPrioridad);
+    if (fDespacho) q = q.eq("estado_despacho", fDespacho);
+    const desdeIso = fDesde ? new Date(fDesde + "T00:00:00").toISOString() : null;
+    const hastaIso = fHasta ? new Date(fHasta + "T23:59:59.999").toISOString() : null;
+    if (desdeIso) q = q.gte("fecha_recepcion", desdeIso);
+    if (hastaIso) q = q.lte("fecha_recepcion", hastaIso);
+    const { data, error } = await q.order("fecha_recepcion", { ascending: false }).limit(5000);
     if (error) setError(error.message);
     else {
+      setError(null);
       setLlamadas(data as LlamadaCad[]);
       supabase.rpc("rpc_registrar_bitacora", { p_tipo_accion: "CONSULTAR", p_entidad_tipo: "llamadas_cad", p_entidad_id: null, p_modulo: "cad" }).then(() => undefined);
     }
     setCargando(false);
-  }
-  useEffect(() => { cargarLlamadas(); /* eslint-disable-next-line */ }, []);
+  }, [fEstatus, fPrioridad, fDespacho, fDesde, fHasta]);
+
+  // KPIs del tablero: activos (de cualquier fecha) + los recibidos hoy. No depende
+  // del filtro de la lista.
+  const cargarKpi = useCallback(async () => {
+    const inicioHoy = new Date(); inicioHoy.setHours(0, 0, 0, 0);
+    const { data } = await supabase.from("llamadas_cad").select("*")
+      .or(`estatus.eq.activo,fecha_recepcion.gte.${inicioHoy.toISOString()}`)
+      .order("fecha_recepcion", { ascending: false }).limit(2000);
+    setLlamadasKpi((data as LlamadaCad[]) ?? []);
+  }, []);
+
+  // Recarga la lista cuando cambia un filtro de servidor (con debounce para
+  // coalescer los cambios rápidos del arranque, p. ej. el preset "Hoy").
+  useEffect(() => { const t = setTimeout(() => cargarLlamadas(), 250); return () => clearTimeout(t); }, [cargarLlamadas]);
+
+  // KPIs: al montar y al volver a la pestaña.
+  useEffect(() => {
+    cargarKpi();
+    const f = () => cargarKpi();
+    window.addEventListener("focus", f);
+    document.addEventListener("visibilitychange", f);
+    return () => { window.removeEventListener("focus", f); document.removeEventListener("visibilitychange", f); };
+  }, [cargarKpi]);
 
   useEffect(() => {
     const cargarVivo = async () => {
@@ -174,41 +213,40 @@ export default function CentralDespachoPage() {
   const filtradas = useMemo(() => {
     const ub = fUbicacion.trim().toLowerCase();
     const gu = fGuardia.trim().toLowerCase();
-    const hasta = fHasta ? new Date(fHasta + "T23:59:59").toISOString() : null;
-    const desde = fDesde ? new Date(fDesde + "T00:00:00").toISOString() : null;
+    // El rango de fechas ya se aplicó en el servidor; aquí solo filtros de texto
+    // (y estatus/prioridad/despacho para respuesta inmediata mientras recarga).
     return llamadas.filter((l) =>
       (!fEstatus || l.estatus === fEstatus) &&
       (!fPrioridad || l.prioridad === fPrioridad) &&
       (!fDespacho || l.estado_despacho === fDespacho) &&
-      (!desde || l.fecha_recepcion >= desde) &&
-      (!hasta || l.fecha_recepcion <= hasta) &&
       (!ub || `${l.folio ?? ""} ${l.direccion ?? ""}`.toLowerCase().includes(ub)) &&
       (!gu || `${unidades[l.id]?.numero ?? ""} ${unidades[l.id]?.oficial ?? ""}`.toLowerCase().includes(gu))
     );
-  }, [llamadas, fEstatus, fPrioridad, fDespacho, fDesde, fHasta, fUbicacion, fGuardia, unidades]);
+  }, [llamadas, fEstatus, fPrioridad, fDespacho, fUbicacion, fGuardia, unidades]);
   const visibles = useMemo(() => filtradas.slice(0, limite), [filtradas, limite]);
 
   // KPIs
   const kpis = useMemo(() => {
-    const hoy = llamadas.filter((l) => esHoy(l.fecha_recepcion));
-    const enAtencion = llamadas.filter((l) => l.estatus === "activo" && l.estado_despacho === "en_atencion");
+    const base = llamadasKpi;
+    const hoy = base.filter((l) => esHoy(l.fecha_recepcion));
+    const enAtencion = base.filter((l) => l.estatus === "activo" && l.estado_despacho === "en_atencion");
     const resueltosHoy = hoy.filter((l) => l.estado_despacho === "resuelta" || l.estatus === "cerrado");
-    const criticos = llamadas.filter((l) => l.prioridad === "alta" && l.estatus === "activo" && l.estado_despacho !== "resuelta");
+    const criticos = base.filter((l) => l.prioridad === "alta" && l.estatus === "activo" && l.estado_despacho !== "resuelta");
     // Tiempo prom. de atención (recepción -> cierre) de los cerrados hoy.
     const cerrados = hoy.filter((l) => l.fecha_cierre);
     const prom = cerrados.length
       ? cerrados.reduce((a, l) => a + (new Date(l.fecha_cierre as string).getTime() - new Date(l.fecha_recepcion).getTime()), 0) / cerrados.length
       : null;
-    const total = llamadas.length || 1;
+    const total = base.length || 1;
     return {
-      hoy: hoy.length, hoySerie: serieHoraria(llamadas, () => true),
-      enAtencion: enAtencion.length, enAtSerie: serieHoraria(llamadas, (l) => l.estado_despacho === "en_atencion"),
-      resueltos: resueltosHoy.length, resSerie: serieHoraria(llamadas, (l) => l.estado_despacho === "resuelta" || l.estatus === "cerrado"),
+      hoy: hoy.length, hoySerie: serieHoraria(base, () => true),
+      enAtencion: enAtencion.length, enAtSerie: serieHoraria(base, (l) => l.estado_despacho === "en_atencion"),
+      resueltos: resueltosHoy.length, resSerie: serieHoraria(base, (l) => l.estado_despacho === "resuelta" || l.estatus === "cerrado"),
       prom, promSerie: cerrados.slice(0, 15).reverse().map((l) => (new Date(l.fecha_cierre as string).getTime() - new Date(l.fecha_recepcion).getTime()) / 60000),
-      criticos: criticos.length, critSerie: serieHoraria(llamadas, (l) => l.prioridad === "alta"),
+      criticos: criticos.length, critSerie: serieHoraria(base, (l) => l.prioridad === "alta"),
       pctAt: Math.round((enAtencion.length / total) * 100), pctRes: Math.round((resueltosHoy.length / Math.max(hoy.length, 1)) * 100),
     };
-  }, [llamadas]);
+  }, [llamadasKpi]);
 
   // Abre el Mapa Operacional (nueva instancia) con los MISMOS filtros aplicados.
   function mapaHref(): string {
@@ -253,6 +291,7 @@ export default function CentralDespachoPage() {
     setTipo(""); setPrioridad("media"); setReportante(""); setTelefono(""); setDescripcion("");
     setSitioId(""); setDireccion(""); setLatitud(""); setLongitud("");
     cargarLlamadas();
+    cargarKpi();
   }
 
   const card: React.CSSProperties = { background: "var(--sc-content)", border: "1px solid var(--sc-card-line)", borderRadius: 14, boxShadow: "0 1px 3px #0000000d" };
@@ -374,6 +413,7 @@ export default function CentralDespachoPage() {
               <div>
                 <span style={eLbl}>Estatus</span>
                 <div style={{ display: "flex", gap: 8 }}>
+                  <Pastilla activo={fEstatus === ""} color="#2f6bff" onClick={() => setFEstatus("")}>Todos</Pastilla>
                   <Pastilla activo={fEstatus === "activo"} color="#1f9d5c" onClick={() => setFEstatus(fEstatus === "activo" ? "" : "activo")}>Activo</Pastilla>
                   <Pastilla activo={fEstatus === "cerrado"} color="#607d8b" onClick={() => setFEstatus(fEstatus === "cerrado" ? "" : "cerrado")}>Cerrado</Pastilla>
                   <Pastilla activo={fEstatus === "cancelado"} color="#b00020" onClick={() => setFEstatus(fEstatus === "cancelado" ? "" : "cancelado")}>Cancelado</Pastilla>
@@ -431,7 +471,7 @@ export default function CentralDespachoPage() {
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <a href={mapaHref()} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "9px 14px", borderRadius: 10, border: "1px solid var(--sc-btn,#f4a03f)", color: "var(--sc-btn,#f4a03f)", fontWeight: 700, fontSize: 13.5, textDecoration: "none" }}>🗺️ Ver en mapa (según filtros)</a>
-            <button type="button" onClick={cargarLlamadas} title="Actualizar" style={{ border: "1px solid var(--sc-card-line)", background: "transparent", color: "var(--sc-text-soft)", borderRadius: 9, padding: "8px 10px", cursor: "pointer" }}>⟳</button>
+            <button type="button" onClick={() => { cargarLlamadas(); cargarKpi(); }} title="Actualizar" style={{ border: "1px solid var(--sc-card-line)", background: "transparent", color: "var(--sc-text-soft)", borderRadius: 9, padding: "8px 10px", cursor: "pointer" }}>⟳</button>
             <label style={{ fontSize: 12.5, color: "var(--sc-text-soft)", display: "flex", alignItems: "center", gap: 6 }}>
               Registros por página:
               <select value={limite} onChange={(e) => setLimite(Number(e.target.value))} style={{ ...inp, width: 70, padding: "6px 8px" }}>
