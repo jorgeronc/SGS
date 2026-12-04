@@ -760,19 +760,22 @@ a.gcard:hover { border-color: var(--sc-accent); }
 
 /* Gráficas de análisis de actividad (bitácora) */
 .dash-charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin: 8px 0; }
-.chart-card { background: var(--sc-content); border: 1px solid var(--sc-card-line); border-radius: 10px; padding: 12px 14px; box-shadow: var(--sc-shadow); }
+.chart-card { background: var(--sc-content); border: 1px solid var(--sc-card-line); border-radius: 10px; padding: 12px 14px; box-shadow: var(--sc-shadow); min-width: 0; overflow: hidden; }
 .chart-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--sc-text-soft); margin-bottom: 10px; }
 .chart-bar-row { display: grid; grid-template-columns: 110px 1fr 34px; align-items: center; gap: 8px; margin: 5px 0; font-size: 12.5px; }
 .chart-bar-lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--sc-text); }
 .chart-bar-track { background: var(--sc-surface); border-radius: 5px; height: 12px; overflow: hidden; }
 .chart-bar-fill { display: block; height: 100%; border-radius: 5px; }
 .chart-bar-val { text-align: right; font-variant-numeric: tabular-nums; color: var(--sc-text-soft); }
-.chart-cols { display: flex; align-items: flex-end; gap: 6px; height: 130px; }
-.chart-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; height: 100%; justify-content: flex-end; }
+.chart-cols { display: flex; align-items: flex-end; gap: 6px; height: 130px; min-width: 0; }
+/* min-width:0 permite que las columnas se encojan y repartan el ancho de la
+   tarjeta; sin esto, las etiquetas (p. ej. "4/12") fijan un ancho mínimo y con
+   14 días la fila se desborda del recuadro. */
+.chart-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; height: 100%; justify-content: flex-end; }
 .chart-col-bar-wrap { width: 100%; height: 100%; display: flex; align-items: flex-end; }
 .chart-col-bar { width: 100%; min-height: 2px; border-radius: 4px 4px 0 0; }
 .chart-col-val { font-size: 11px; font-variant-numeric: tabular-nums; color: var(--sc-text-soft); }
-.chart-col-lbl { font-size: 10.5px; color: var(--sc-text-soft); }
+.chart-col-lbl { font-size: 10px; color: var(--sc-text-soft); white-space: nowrap; }
 /* La lista muestra ~8 reportes; si hay más, aparece la barra de scroll.
    Cada fila mide ~37px (padding 9+9 + línea ~18 + borde 1) → 8 × 37 ≈ 296px. */
 .maplist { border-top: 1px solid var(--sc-card-line); max-height: 296px; overflow-y: auto; }
