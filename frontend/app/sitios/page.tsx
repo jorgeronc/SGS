@@ -7,8 +7,10 @@ import ListaMaestra from "@/app/components/ListaMaestra";
 import { CatalogoSelect } from "@/app/components/CatalogoSelect";
 import DireccionGeocode from "@/app/components/DireccionGeocode";
 import MapaUbicacion from "@/app/components/MapaUbicacion";
+import MapaPicker from "@/app/components/MapaPicker";
 import { SelectRelacionEdit } from "@/app/components/Pickers";
 import { getConfig } from "@/lib/config";
+import { urlReverse } from "@/lib/geo";
 
 const TIPOS = [
   "Corporativo / oficinas", "Residencial", "Industrial / planta", "Comercial / retail",
@@ -24,6 +26,18 @@ function NuevoSitio({ onCreado }: { onCreado: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
   const set = (k: string, v: string) => setF((p) => ({ ...p, [k]: v }));
+
+  // Al hacer clic / arrastrar el marcador en el mapa: fija coordenadas y, si la
+  // dirección está vacía, la rellena con el domicilio por geocodificación inversa.
+  async function pickEnMapa(la: number, lo: number) {
+    setF((p) => ({ ...p, lat: String(la), lng: String(lo) }));
+    try {
+      const r = await fetch(urlReverse(la, lo));
+      const j = await r.json();
+      const dir = j?.display_name as string | undefined;
+      if (dir) setF((p) => ({ ...p, direccion: p.direccion?.trim() ? p.direccion : dir }));
+    } catch { /* sin reverse: quedan solo las coordenadas */ }
+  }
 
   useEffect(() => {
     supabase.from("clientes").select("id, razon_social").eq("estatus", "activo").order("razon_social")
@@ -62,10 +76,12 @@ function NuevoSitio({ onCreado }: { onCreado: () => void }) {
         <input placeholder="Nombre del sitio" value={f.nombre} onChange={(e) => set("nombre", e.target.value)} required />
         <CatalogoSelect categoria="tipo_sitio" value={f.tipo} onChange={(v) => set("tipo", v)} placeholder="— Tipo —" />
       </div>
-      <label className="dash-sub" style={{ display: "block", marginTop: 6 }}>Ubicación del sitio (búscala en el mapa para georreferenciarla)</label>
+      <label className="dash-sub" style={{ display: "block", marginTop: 6 }}>Ubicación del sitio — escribe la dirección y búscala, <b>o</b> haz clic / arrastra el marcador en el mapa para tomar el punto (la dirección se completa sola):</label>
       <DireccionGeocode direccion={f.direccion} lat={f.lat} lng={f.lng}
         onDireccion={(v) => set("direccion", v)} onCoords={(la, lo) => setF((p) => ({ ...p, lat: la, lng: lo }))}
         jurisdiccion={jur} pais={paisJur} size={80} placeholder="Ubicación o dirección del sitio" />
+      <MapaPicker lat={f.lat ? Number(f.lat) : null} lng={f.lng ? Number(f.lng) : null} onPick={pickEnMapa}
+        centro={f.lat ? { lat: Number(f.lat), lng: Number(f.lng) } : null} className="mapbox" />
       <div className="form-fila" style={{ marginTop: 6 }}>
         <input placeholder="No. de guardias" type="number" min={0} value={f.num_guardias} onChange={(e) => set("num_guardias", e.target.value)} />
         <input placeholder="Horario (ej. 24/7)" value={f.horario} onChange={(e) => set("horario", e.target.value)} />

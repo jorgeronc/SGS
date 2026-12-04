@@ -102,6 +102,7 @@ export const GRUPOS: { grupo: string; items: { href: string; label: string; ico:
   {
     grupo: "Reportes",
     items: [
+      { href: "/reporte-operativo", label: "Reporte de operación", ico: "🧾" },
       { href: "/reporte-horas", label: "Horas trabajadas", ico: "⏱" },
       { href: "/reporte-sla", label: "Reporte mensual", ico: "📄" },
     ],
