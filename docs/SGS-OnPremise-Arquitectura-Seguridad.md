@@ -4,7 +4,7 @@
 Documento técnico para el **equipo de TI del cliente**
 Arquitectura · Seguridad · Dependencias · Operación · FAQ
 
-**Versión 1.0 · Octubre 2026**
+**Versión 1.1 · Diciembre 2026**
 
 > Propósito: responder las preguntas de arquitectura, seguridad y operación que surgen cuando un cliente quiere SGS **en su propia infraestructura (On-Premise)**. Pensado para arquitectos, seguridad de la información (CISO/SecOps) e infraestructura.
 
@@ -95,6 +95,7 @@ Todo corre en **contenedores (Docker/Podman)** sobre servidores Linux del client
 - Realtime usa **WebSocket Secure (WSS)** sobre el mismo 443.
 - La app móvil solo necesita alcanzar la **URL del backend** (si los guardias operan fuera de la red interna, se expone vía DMZ/VPN/reverse proxy, a criterio del cliente).
 - Salida a internet: **solo** la requieren las funciones de la sección 6, y puede restringirse por lista blanca de hosts o deshabilitarse.
+- **Topologías típicas** (la web de consola puede quedar **solo-intranet**): (1) **intranet pura** (app móvil solo en WiFi interno, sin egress → self-host de mapas/TURN, sin push); (2) **intranet + endpoint de backend publicado** (reverse-proxy/WAF) para que la app móvil llegue desde datos móviles; (3) **app móvil por VPN** sin exponer el backend. El **VMS (ISS) permanece local**. Detalle en `SGS-Requerimientos-Implementacion-C5.md`.
 
 ---
 
@@ -106,8 +107,18 @@ Todo corre en **contenedores (Docker/Podman)** sobre servidores Linux del client
 - En el móvil, las funciones de mando (Buscar, Supervisión) solo las ve supervisor o superior; el dispositivo se valida como bodycam-smartphone del elemento.
 
 ### 5.2 Autorización (control de acceso a datos)
-- **RLS (Row Level Security) activo en todas las tablas núcleo**: cada consulta la filtra PostgreSQL según el **rol** y la identidad del usuario, no la aplicación. Aunque alguien obtuviera el token anónimo, la base no entrega lo que el rol no puede ver.
-- **Roles**: oficial/guardia, supervisor, investigador, operador, coordinador, administrador, asuntos internos. Permisos por rol; `asuntos_internos` es el más restringido.
+
+Tres capas que trabajan juntas:
+
+- **RLS (Row Level Security) activo en las tablas núcleo**: cada consulta la filtra **PostgreSQL** según la identidad del usuario, no la aplicación. Aunque alguien obtuviera la *anon key* (pública por diseño), la base no entrega lo que el usuario no puede ver.
+- **RBAC por módulo (control de qué ve/usa cada rol):** una matriz **rol → módulos** define qué pantallas y acciones tiene cada rol. Un rol restringido solo ve los módulos autorizados (el menú y el acceso a cada ruta se filtran por esa matriz); el rol `administrador` ve todo. Los roles se crean restringidos por defecto.
+- **Aislamiento de datos por cliente / dependencia (multi-tenant):** un usuario puede quedar **acotado a un cliente**; mediante políticas RLS *restrictive* solo ve la información de **sus** instalaciones (sitios, puntos, rondines, turnos, accesos, incidentes CAD, etc.). Los usuarios sin cliente asignado (p. ej. administrador) ven todo. Esto permite dos escenarios:
+  - **Institucional C5/C4 (mono-tenant):** todo el sistema es de un solo cliente; todos sus usuarios ven su propia operación.
+  - **Empresa de seguridad (multi-cliente):** cada operador puede acotarse a los clientes/sitios que le corresponden.
+
+- **Roles del dominio SGS:** guardia (elemento), supervisor, operador, coordinador, administrador. *(El fork conserva en la BD roles heredados del sistema policial —investigador, asuntos_internos— pero están **dormidos**: sin UI ni uso en SGS.)*
+
+> Nota: la autorización es **defensa en profundidad** — RLS en la base (dato), RBAC por módulo (navegación/acción) y acotamiento por cliente (tenant). La app nunca es el único guardián.
 
 ### 5.3 Integridad y no-repudio (WORM)
 - **Nada se borra**: los registros se **cancelan con motivo** (un trigger bloquea los `DELETE` y se revoca el permiso de borrado). La operación es **append-only**.
