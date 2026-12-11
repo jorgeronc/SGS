@@ -180,7 +180,9 @@ export default function IncidenteImprimirPage() {
       despachos.map((d) => [d.recurso_nombre ?? "Recurso", d.es_contacto ? "Autoridad" : d.recurso_tipo, d.es_contacto ? "Enterada" : d.estado, fFecha(d.fecha_asignacion)]), "Sin recursos despachados."));
 
     content.push(...tabla("Historial de cambios de estatus", ["Cambio", "Fecha / hora", "Usuario"],
-      historial.map((h) => [h.etiqueta, fFecha(h.cambiado_en), h.usuario]), "Sin cambios registrados."));
+      // La fuente del PDF (Roboto de pdfmake) no incluye la flecha "→"; se
+      // reemplaza por ": " para que el historial imprima correctamente.
+      historial.map((h) => [(h.etiqueta ?? "").replace(/\s*→\s*/g, ": "), fFecha(h.cambiado_en), h.usuario]), "Sin cambios registrados."));
 
     content.push(...tabla("Personas involucradas", ["Nombre", "Sexo", "Nacimiento", "Originario de", "Ocupación", "Edo. civil", "Escolaridad"],
       personas.map((p) => [nomPersona(p), p.sexo, p.fecha_nacimiento, p.originario_de, p.ocupacion, p.estado_civil, p.escolaridad]), "Sin personas registradas."));
