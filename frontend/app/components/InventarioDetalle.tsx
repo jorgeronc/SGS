@@ -82,32 +82,46 @@ export default function InventarioDetalle({ tabla, etiqueta }: { tabla: TablaCon
   if (!item) return <main className="contenedor">{error ? <p style={{ color: "#b00020" }}>{error}</p> : <p>Cargando...</p>}</main>;
 
   const puedeEditar = item.estatus === "activo";
+  const EST_EQ: Record<string, { bg: string; fg: string }> = {
+    operativo: { bg: "#e6f6ec", fg: "#0a7c2f" }, asignado: { bg: "#e7effe", fg: "#2f6bff" },
+    en_reparacion: { bg: "#fff4e0", fg: "#8a5a00" }, baja: { bg: "#fdeaea", fg: "#b00020" },
+  };
+  const estCol = EST_EQ[item.estado_equipo] ?? { bg: "var(--sc-card-line)", fg: "var(--sc-text-soft)" };
+  const chip: React.CSSProperties = { display: "inline-block", padding: "3px 11px", borderRadius: 999, fontSize: 12, fontWeight: 700, background: estCol.bg, color: estCol.fg, textTransform: "capitalize" };
+  const card: React.CSSProperties = { display: "flex", gap: 20, flexWrap: "wrap", border: "1px solid var(--sc-card-line)", borderRadius: 14, padding: 16, background: "var(--sc-content)" };
 
   return (
     <main className="contenedor">
       <VolverModulo />
-      <h2>{item.folio ? `[${item.folio}] ` : ""}{etiqueta} — {item.tipo ?? ""} {item.marca ?? ""} {item.modelo ?? ""}</h2>
-      <p className={item.estatus === "activo" ? "badge-activo" : "badge-cancelado"}>
-        {item.estatus}{item.estatus === "cancelado" && item.motivo_cancelacion ? ` — ${item.motivo_cancelacion}` : ""}
-      </p>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 2 }}>
+        <h2 style={{ margin: 0 }}>{item.folio ? `[${item.folio}] ` : ""}{etiqueta}</h2>
+        <span style={chip}>{item.estado_equipo}</span>
+        <span className={item.estatus === "activo" ? "badge-activo" : "badge-cancelado"}>{item.estatus}{item.estatus === "cancelado" && item.motivo_cancelacion ? ` — ${item.motivo_cancelacion}` : ""}</span>
+      </div>
+      <p className="dash-sub" style={{ marginTop: 0 }}>{`${item.tipo ?? ""} ${item.marca ?? ""} ${item.modelo ?? ""}`.trim() || "—"}{item.numero_serie ? ` · Serie ${item.numero_serie}` : ""}</p>
 
       {!editando ? (
-        <>
-          <dl className="sc-kv" style={{ maxWidth: 560 }}>
-            <dt>Tipo</dt><dd>{item.tipo ?? "—"}</dd>
-            <dt>Marca / Modelo</dt><dd>{`${item.marca ?? ""} ${item.modelo ?? ""}`.trim() || "—"}</dd>
-            <dt>Número de serie</dt><dd>{item.numero_serie ?? "—"}</dd>
-            <dt>Descripción</dt><dd>{item.descripcion ?? "—"}</dd>
-            <dt>Estado del equipo</dt><dd>{item.estado_equipo}</dd>
-            <dt>Asignado a</dt><dd>{asignadoA(item.personal)}</dd>
-            <dt>Alta</dt><dd>{item.fecha_alta ? new Date(item.fecha_alta).toLocaleDateString() : "—"}</dd>
-          </dl>
-          {puedeEditar && (
-            <div className="form-fila" style={{ marginTop: 6 }}>
-              <button onClick={iniciarEdicion}>✎ Editar</button>
-            </div>
-          )}
-        </>
+        <div style={card}>
+          <div style={{ flex: "0 0 260px", maxWidth: "100%" }}>
+            <FotosPanel tabla={tabla} id={params.id} />
+          </div>
+          <div style={{ flex: "1 1 320px", minWidth: 240 }}>
+            <dl className="sc-kv">
+              <dt>Tipo</dt><dd>{item.tipo ?? "—"}</dd>
+              <dt>Marca / Modelo</dt><dd>{`${item.marca ?? ""} ${item.modelo ?? ""}`.trim() || "—"}</dd>
+              <dt>Número de serie</dt><dd>{item.numero_serie ?? "—"}</dd>
+              <dt>Descripción</dt><dd>{item.descripcion ?? "—"}</dd>
+              <dt>Estado del equipo</dt><dd><span style={chip}>{item.estado_equipo}</span></dd>
+              <dt>Asignado a</dt><dd>{asignadoA(item.personal)}</dd>
+              <dt>Alta</dt><dd>{item.fecha_alta ? new Date(item.fecha_alta).toLocaleDateString() : "—"}</dd>
+            </dl>
+            {puedeEditar && (
+              <div className="form-fila" style={{ marginTop: 10 }}>
+                <button onClick={iniciarEdicion}>✎ Editar</button>
+              </div>
+            )}
+          </div>
+        </div>
       ) : (
         <div style={{ maxWidth: 560 }}>
           <div className="form-fila">
@@ -131,10 +145,9 @@ export default function InventarioDetalle({ tabla, etiqueta }: { tabla: TablaCon
             <button onClick={guardar} disabled={guardando}>{guardando ? "Guardando…" : "Guardar"}</button>
             <button type="button" className="secundario" onClick={() => setEditando(false)} disabled={guardando}>Cancelar</button>
           </div>
+          <FotosPanel tabla={tabla} id={params.id} />
         </div>
       )}
-
-      <FotosPanel tabla={tabla} id={params.id} />
       {error && <p style={{ color: "#b00020" }}>{error}</p>}
     </main>
   );
