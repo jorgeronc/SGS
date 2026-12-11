@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
-import type { LlamadaCad, EstadoDespachoLlamada } from "@/lib/types";
+import type { LlamadaCad } from "@/lib/types";
 import VinculosPanel from "@/app/components/VinculosPanel";
 import MapaUbicacion from "@/app/components/MapaUbicacion";
 import MapaPicker from "@/app/components/MapaPicker";
@@ -35,7 +35,6 @@ function AutoTextarea({ value, onChange, disabled, placeholder, minH = 60 }: { v
   );
 }
 
-const ESTADOS: EstadoDespachoLlamada[] = ["recibida", "despachada", "en_atencion", "resuelta"];
 const DESP_REPORTE: Record<string, string> = { recibida: "Recibida", despachada: "Despachado", en_atencion: "En atención", resuelta: "Resuelta" };
 const EST_LABEL: Record<string, string> = { activo: "Activo", cerrado: "Cerrado", cancelado: "Cancelado" };
 const CONCLUSIONES = ["Atendida sin novedad", "Atendida con novedad", "Falsa alarma", "Cancelada"];
@@ -102,12 +101,14 @@ export default function IncidenciaDetallePage() {
     if (!ed.tipo) { setError("Selecciona el tipo de incidencia."); return; }
     if (ed.telefono && ed.telefono.length !== 10) { setError("El teléfono debe tener 10 dígitos."); return; }
     setGuardando(true); setError(null); setMensaje(null);
-    const cierre = ed.estado_despacho === "resuelta" ? (llamada.fecha_cierre ?? new Date().toISOString()) : null;
+    // El estado del despacho y la fecha de cierre son AUTOMÁTICOS (rollup por los
+    // despachos + cierre con conclusión); la edición NO los toca, para no pisar el
+    // estado real con un formulario desactualizado (antes un "Guardar" podía
+    // regresar, p. ej., Resuelta → Recibida y borrar la fecha de cierre).
     const { error } = await supabase.from("llamadas_cad").update({
       tipo: ed.tipo || null, prioridad: ed.prioridad || null, reportante: ed.reportante || null,
       telefono: ed.telefono || null, direccion: ed.direccion || null,
       latitud: ed.lat ? Number(ed.lat) : null, longitud: ed.lng ? Number(ed.lng) : null,
-      estado_despacho: ed.estado_despacho, fecha_cierre: cierre,
       descripcion: descripcion.trim() || null, narrativa: narrativa.trim() || null, actualizado_en: new Date().toISOString(),
     }).eq("id", llamada.id);
     setGuardando(false);
@@ -317,7 +318,7 @@ export default function IncidenciaDetallePage() {
                     <label>Prioridad<select value={ed.prioridad} disabled={!puedeEditar} onChange={(e) => setEd({ ...ed, prioridad: e.target.value })} style={{ background: bgPrioridad[ed.prioridad], color: fgPrioridad[ed.prioridad], fontWeight: 700 }}><option value="alta">alta</option><option value="media">media</option><option value="baja">baja</option></select></label>
                     <label>Reportante<input value={ed.reportante} disabled={!puedeEditar} maxLength={45} onChange={(e) => setEd({ ...ed, reportante: e.target.value })} /></label>
                     <label>Teléfono<input value={ed.telefono} disabled={!puedeEditar} inputMode="numeric" maxLength={10} onChange={(e) => setEd({ ...ed, telefono: e.target.value.replace(/\D/g, "").slice(0, 10) })} /></label>
-                    <label>Estado del despacho<select value={ed.estado_despacho} disabled={!puedeEditar} onChange={(e) => setEd({ ...ed, estado_despacho: e.target.value })} style={{ background: bgDespacho[ed.estado_despacho], color: fgDespacho[ed.estado_despacho], fontWeight: 700 }}>{ESTADOS.map((s) => <option key={s} value={s}>{DESP_REPORTE[s] ?? s}</option>)}</select></label>
+                    <label>Estado del despacho<div style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "7px 10px", borderRadius: 8, background: bgDespacho[llamada.estado_despacho], color: fgDespacho[llamada.estado_despacho], fontWeight: 700 }}>{DESP_REPORTE[llamada.estado_despacho] ?? llamada.estado_despacho}<span style={{ fontSize: 11, fontWeight: 500, opacity: 0.75 }}>(automático)</span></div></label>
                   </div>
                   <label className="dash-sub" style={{ display: "block", marginTop: 8 }}>Ubicación del Incidente</label>
                   <DireccionGeocode direccion={ed.direccion} lat={ed.lat} lng={ed.lng} onDireccion={(v) => setEd({ ...ed, direccion: v })} onCoords={(la, lo) => setEd({ ...ed, lat: la, lng: lo })} disabled={!puedeEditar} size={100} sinBoton sinCoords />
