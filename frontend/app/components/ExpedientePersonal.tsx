@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { primeraFoto } from "@/lib/fotos";
 import VinculosPanel from "@/app/components/VinculosPanel";
 import type { BitacoraEntry } from "@/lib/types";
+import VolverModulo from "@/app/components/VolverModulo";
 
 // Expediente del elemento = datos de empleo (Personal) + Kardex.
 // Fusiona el módulo Personal con la vista de Kardex: una sola pantalla por elemento.
@@ -157,6 +158,7 @@ export default function ExpedientePersonal({ personalId }: { personalId: string 
 
   return (
     <div className="contenedor">
+      <VolverModulo />
       <div className="sc-exp-head">
         <div className="f">{k?.folio ?? per.numero_placa ?? "s/folio"}</div>
         <h2>Expediente — {nombrePersona(persona)}</h2>

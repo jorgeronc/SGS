@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import type { Equipo, EstadoEquipo } from "@/lib/types";
 import FotosPanel from "@/app/components/FotosPanel";
+import VolverModulo from "@/app/components/VolverModulo";
 
 const ESTADOS: EstadoEquipo[] = ["operativo", "asignado", "en_reparacion", "baja"];
 
@@ -70,6 +71,7 @@ export default function EquipoDetallePage() {
 
   return (
     <main className="contenedor">
+      <VolverModulo href="/equipo" />
       <h2>
         {equipo.folio ? `[${equipo.folio}] ` : ""}
         {equipo.tipo ?? "equipo"} — {equipo.marca} {equipo.modelo}

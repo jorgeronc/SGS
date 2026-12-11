@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabaseClient";
 import type { Ubicacion } from "@/lib/types";
 import VinculosPanel from "@/app/components/VinculosPanel";
 import MapaUbicacion from "@/app/components/MapaUbicacion";
+import VolverModulo from "@/app/components/VolverModulo";
 
 export default function UbicacionDetallePage() {
   const params = useParams<{ id: string }>();
@@ -73,6 +74,7 @@ export default function UbicacionDetallePage() {
 
   return (
     <main className="contenedor">
+      <VolverModulo href="/ubicaciones" />
       <h2>
         {ubicacion.calle ?? "—"} {ubicacion.numero_exterior ?? ""}
         {ubicacion.numero_interior ? ` int. ${ubicacion.numero_interior}` : ""}

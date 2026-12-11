@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabaseClient";
 import type { Persona } from "@/lib/types";
 import VinculosPanel from "@/app/components/VinculosPanel";
 import FotosPanel from "@/app/components/FotosPanel";
+import VolverModulo from "@/app/components/VolverModulo";
 
 export default function PersonaDetallePage() {
   const params = useParams<{ id: string }>();
@@ -44,6 +45,7 @@ export default function PersonaDetallePage() {
 
   return (
     <main className="contenedor">
+      <VolverModulo href="/personas" />
       <h2>
         {persona.nombre} {persona.apellido_paterno} {persona.apellido_materno}
       </h2>

@@ -24,6 +24,7 @@ export default function ReporteSlaImprimirPage() {
       const q = new URLSearchParams(window.location.search);
       const clienteId = q.get("cliente");
       const contratoId = q.get("contrato");
+      const sitioId = q.get("sitio");
       const mes = q.get("mes") || new Date().toISOString().slice(0, 7);
       const { ini, fin, label } = rangoMes(mes);
       setPeriodo(label);
@@ -33,7 +34,11 @@ export default function ReporteSlaImprimirPage() {
         etiqueta = (data as any)?.razon_social ?? "Cliente";
       }
       let r: ReporteSla;
-      if (contratoId) {
+      if (sitioId) {
+        const { data: st } = await supabase.from("sitios").select("nombre").eq("id", sitioId).maybeSingle();
+        if (st) etiqueta = `${etiqueta} · ${(st as any).nombre}`;
+        r = await computeSla(clienteId, ini, fin, { sitiosIds: [sitioId] });
+      } else if (contratoId) {
         const [{ data: ct }, { data: sv }] = await Promise.all([
           supabase.from("contratos").select("folio, nombre").eq("id", contratoId).maybeSingle(),
           supabase.from("contrato_servicios").select("sitio_id").eq("contrato_id", contratoId).eq("estatus", "activo").eq("estado", "activo"),

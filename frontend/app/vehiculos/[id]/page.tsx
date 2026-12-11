@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabaseClient";
 import type { Vehiculo } from "@/lib/types";
 import VinculosPanel from "@/app/components/VinculosPanel";
 import FotosPanel from "@/app/components/FotosPanel";
+import VolverModulo from "@/app/components/VolverModulo";
 
 export default function VehiculoDetallePage() {
   const params = useParams<{ id: string }>();
@@ -44,6 +45,7 @@ export default function VehiculoDetallePage() {
 
   return (
     <main className="contenedor">
+      <VolverModulo href="/vehiculos" />
       <h2>
         {vehiculo.marca} {vehiculo.modelo} {vehiculo.anio ?? ""} —{" "}
         {vehiculo.placas ?? "sin placas"}

@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import FotosPanel, { type TablaConFotos } from "@/app/components/FotosPanel";
 import { SelectPersonal } from "@/app/components/Pickers";
+import VolverModulo from "@/app/components/VolverModulo";
 
 const ESTADOS = ["operativo", "asignado", "en_reparacion", "baja"] as const;
 
@@ -84,6 +85,7 @@ export default function InventarioDetalle({ tabla, etiqueta }: { tabla: TablaCon
 
   return (
     <main className="contenedor">
+      <VolverModulo />
       <h2>{item.folio ? `[${item.folio}] ` : ""}{etiqueta} — {item.tipo ?? ""} {item.marca ?? ""} {item.modelo ?? ""}</h2>
       <p className={item.estatus === "activo" ? "badge-activo" : "badge-cancelado"}>
         {item.estatus}{item.estatus === "cancelado" && item.motivo_cancelacion ? ` — ${item.motivo_cancelacion}` : ""}

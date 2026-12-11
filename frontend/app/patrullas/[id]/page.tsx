@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import FotosPanel from "@/app/components/FotosPanel";
+import VolverModulo from "@/app/components/VolverModulo";
 import { ESTATUS_LISTA as ESTATUS, ESTATUS_UNIDAD, PillUnidad } from "../estatus";
 
 const nombrePersona = (p: any) => (p?.persona ? `${p.persona.nombre ?? ""} ${p.persona.apellido_paterno ?? ""} ${p.persona.apellido_materno ?? ""}`.trim() : "—");
@@ -58,6 +59,7 @@ export default function PatrullaDetallePage() {
 
   return (
     <main className="contenedor">
+      <VolverModulo href="/patrullas" label="Volver a Unidades" />
       <h2>{p.folio ? `[${p.folio}] ` : ""}Patrulla #{p.numero ?? "—"} — {p.tipo ?? ""} {p.marca ?? ""} {p.modelo ?? ""}</h2>
       <p className={p.estatus === "activo" ? "badge-activo" : "badge-cancelado"}>
         {p.estatus}{p.estatus === "cancelado" && p.motivo_cancelacion ? ` — ${p.motivo_cancelacion}` : ""}

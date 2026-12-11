@@ -20,6 +20,8 @@ export default function ReporteSlaPage() {
   const [clienteId, setClienteId] = useState("");
   const [contratos, setContratos] = useState<any[]>([]);
   const [contratoId, setContratoId] = useState("");
+  const [sitios, setSitios] = useState<any[]>([]);
+  const [sitioId, setSitioId] = useState("");
   const [mes, setMes] = useState(mesActual());
   const [rep, setRep] = useState<ReporteSla | null>(null);
   const [cargando, setCargando] = useState(false);
@@ -30,16 +32,21 @@ export default function ReporteSlaPage() {
 
   // Contratos del cliente elegido (para acotar el reporte a un contrato y su SLA).
   useEffect(() => {
-    setContratoId("");
-    if (!clienteId) { setContratos([]); return; }
+    setContratoId(""); setSitioId("");
+    if (!clienteId) { setContratos([]); setSitios([]); return; }
     supabase.from("contratos").select("id, folio, nombre").eq("estatus", "activo").eq("cliente_id", clienteId).order("fecha_inicio", { ascending: false })
       .then(({ data }) => setContratos((data as any[]) ?? []));
+    supabase.from("sitios").select("id, nombre").eq("estatus", "activo").eq("cliente_id", clienteId).order("nombre")
+      .then(({ data }) => setSitios((data as any[]) ?? []));
   }, [clienteId]);
 
   const generar = useCallback(async () => {
     setCargando(true);
     const { ini, fin } = rangoMes(mes);
-    if (contratoId) {
+    if (sitioId) {
+      // Reporte acotado a un solo sitio.
+      setRep(await computeSla(clienteId || null, ini, fin, { sitiosIds: [sitioId] }));
+    } else if (contratoId) {
       // Acota a los sitios del contrato y aplica su SLA (override del cliente).
       const { data: sv } = await supabase.from("contrato_servicios").select("sitio_id").eq("contrato_id", contratoId).eq("estatus", "activo").eq("estado", "activo");
       const sitiosIds = Array.from(new Set(((sv as any[]) ?? []).filter((s) => s.sitio_id).map((s) => s.sitio_id))) as string[];
@@ -48,13 +55,14 @@ export default function ReporteSlaPage() {
       setRep(await computeReporteSla(clienteId || null, ini, fin));
     }
     setCargando(false);
-  }, [clienteId, contratoId, mes]);
+  }, [clienteId, contratoId, sitioId, mes]);
 
   useEffect(() => { generar(); }, [generar]);
 
   const clienteNombre = clienteId ? (clientes.find((c) => c.id === clienteId)?.razon_social ?? "Cliente") : "Todos los clientes";
   const contratoNombre = contratoId ? (() => { const c = contratos.find((x) => x.id === contratoId); return c ? `${c.folio ? `[${c.folio}] ` : ""}${c.nombre}` : "Contrato"; })() : "";
-  const encabezado = contratoNombre ? `${clienteNombre} · ${contratoNombre}` : clienteNombre;
+  const sitioNombre = sitioId ? (sitios.find((s) => s.id === sitioId)?.nombre ?? "Sitio") : "";
+  const encabezado = [clienteNombre, contratoNombre, sitioNombre].filter(Boolean).join(" · ");
   const { label } = rangoMes(mes);
 
   return (
@@ -64,7 +72,7 @@ export default function ReporteSlaPage() {
           <h2 style={{ margin: 0 }}>Reporte mensual de cumplimiento</h2>
           <p className="dash-sub">Índice de seguridad y SLA del periodo, listo para entregar al cliente.</p>
         </div>
-        <a href={`/reporte-sla/imprimir?${clienteId ? `cliente=${clienteId}&` : ""}${contratoId ? `contrato=${contratoId}&` : ""}mes=${mes}`} target="_blank" rel="noopener noreferrer" className="qbtn2">🖨️ Imprimir / PDF ↗</a>
+        <a href={`/reporte-sla/imprimir?${clienteId ? `cliente=${clienteId}&` : ""}${contratoId ? `contrato=${contratoId}&` : ""}${sitioId ? `sitio=${sitioId}&` : ""}mes=${mes}`} target="_blank" rel="noopener noreferrer" className="qbtn2">🖨️ Imprimir / PDF ↗</a>
       </div>
 
       <div className="form-fila" style={{ margin: "12px 0" }}>
@@ -73,9 +81,15 @@ export default function ReporteSlaPage() {
           {clientes.map((c) => <option key={c.id} value={c.id}>{c.razon_social}</option>)}
         </select>
         {clienteId && contratos.length > 0 && (
-          <select value={contratoId} onChange={(e) => setContratoId(e.target.value)} style={{ maxWidth: 320 }}>
+          <select value={contratoId} onChange={(e) => { setContratoId(e.target.value); if (e.target.value) setSitioId(""); }} style={{ maxWidth: 320 }}>
             <option value="">Todo el cliente</option>
             {contratos.map((c) => <option key={c.id} value={c.id}>{c.folio ? `[${c.folio}] ` : ""}{c.nombre}</option>)}
+          </select>
+        )}
+        {clienteId && sitios.length > 0 && (
+          <select value={sitioId} onChange={(e) => { setSitioId(e.target.value); if (e.target.value) setContratoId(""); }} style={{ maxWidth: 320 }} title="Reporte de un sitio específico">
+            <option value="">Todos los sitios</option>
+            {sitios.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
           </select>
         )}
         <label className="dash-sub" style={{ display: "flex", flexDirection: "column" }}>Mes

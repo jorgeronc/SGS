@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { SelectPatrulla, SelectPersonal } from "@/app/components/Pickers";
+import VolverModulo from "@/app/components/VolverModulo";
 
 interface Asignacion {
   id: string;
@@ -80,6 +81,7 @@ export default function RolDetallePage() {
 
   return (
     <div className="contenedor">
+      <VolverModulo href="/rol-servicio" />
       <div className="sc-exp-head">
         <div className="f">{rol.folio ?? "s/folio"}</div>
         <h2>Rol de Servicio — {new Date(rol.fecha + "T00:00:00").toLocaleDateString()} · {rol.turno}</h2>
