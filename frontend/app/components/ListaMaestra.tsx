@@ -110,7 +110,9 @@ export default function ListaMaestra({
   columnas: ColumnaLM[];
   textoBusqueda: (r: any) => string;
   quickView: (r: any) => ReactNode;
-  detalleHref: (r: any) => string;
+  // Opcional: si se omite, no hay enlace de folio ni botón "Abrir"; el registro
+  // se consulta/edita desde la vista rápida (para módulos sin pantalla de detalle).
+  detalleHref?: (r: any) => string;
   filtros?: FiltroLM[];
   placeholderBuscar?: string;
   cancelable?: boolean;
@@ -227,7 +229,8 @@ export default function ListaMaestra({
         const v = (avz[i] ?? "").trim();
         if (!v) continue;
         const f = fav[i];
-        const cell = r[f.campo];
+        // Soporta ruta con punto (p. ej. "sitio.nombre") para campos embebidos.
+        const cell = f.campo.includes(".") ? f.campo.split(".").reduce((o: any, k) => (o == null ? o : o[k]), r) : r[f.campo];
         if (f.tipo === "select") { if (String(cell ?? "") !== v) return false; }
         else if (f.tipo === "texto") { if (!String(cell ?? "").toLowerCase().includes(v.toLowerCase())) return false; }
         else if (f.tipo === "fecha-desde") { if (!cell || String(cell).slice(0, 10) < v) return false; }
@@ -480,7 +483,7 @@ export default function ListaMaestra({
                   )}
                   {columnas.map((c, i) => (
                     <td key={i}>
-                      {c.campo === "folio"
+                      {c.campo === "folio" && detalleHref
                         ? <Link href={detalleHref(r)} className="lm-folio-link" onClick={(e) => e.stopPropagation()}>{c.celda(r)}</Link>
                         : c.celda(r)}
                     </td>
@@ -533,11 +536,13 @@ export default function ListaMaestra({
                 </>
               ) : (
                 <>
-                  <Link href={detalleHref(sel)} className="qbtn2 primary" style={{ flex: 1, textAlign: "center" }}>
-                    Abrir
-                  </Link>
+                  {detalleHref && (
+                    <Link href={detalleHref(sel)} className="qbtn2 primary" style={{ flex: 1, textAlign: "center" }}>
+                      Abrir
+                    </Link>
+                  )}
                   {editar && sel.estatus === "activo" && (
-                    <button className="qbtn2" onClick={iniciarEdicion}>Editar</button>
+                    <button className={`qbtn2${detalleHref ? "" : " primary"}`} style={detalleHref ? undefined : { flex: 1 }} onClick={iniciarEdicion}>Editar</button>
                   )}
                   {cancelable && sel.estatus === "activo" && (
                     <button className="qbtn2" onClick={() => cancelar(sel.id)}>Cancelar</button>
