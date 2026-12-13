@@ -8,7 +8,11 @@ import ListaMaestra from "@/app/components/ListaMaestra";
 // Alta de una empresa de seguridad externa (catálogo). Los guardias externos
 // pertenecen a una de estas; se asignan a sitios en el detalle de la empresa.
 function NuevaEmpresa({ onCreado }: { onCreado: () => void }) {
-  const [f, setF] = useState({ razon_social: "", rfc: "", registro_autoridad: "", contacto_nombre: "", contacto_tel: "", contacto_correo: "", domicilio: "" });
+  const [f, setF] = useState({
+    razon_social: "", rfc: "", registro_autoridad: "", contacto_nombre: "", contacto_tel: "", contacto_correo: "", domicilio: "",
+    permiso_estatal: "", permiso_estatal_vigencia: "", permiso_federal: "", permiso_federal_vigencia: "",
+    licencia_colectiva: "", licencia_colectiva_vigencia: "",
+  });
   const [error, setError] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
   const set = (k: string, v: string) => setF((s) => ({ ...s, [k]: v }));
@@ -26,6 +30,12 @@ function NuevaEmpresa({ onCreado }: { onCreado: () => void }) {
       contacto_tel: f.contacto_tel.trim() || null,
       contacto_correo: f.contacto_correo.trim() || null,
       domicilio: f.domicilio.trim() || null,
+      permiso_estatal: f.permiso_estatal.trim() || null,
+      permiso_estatal_vigencia: f.permiso_estatal_vigencia || null,
+      permiso_federal: f.permiso_federal.trim() || null,
+      permiso_federal_vigencia: f.permiso_federal_vigencia || null,
+      licencia_colectiva: f.licencia_colectiva.trim() || null,
+      licencia_colectiva_vigencia: f.licencia_colectiva_vigencia || null,
     });
     setCreando(false);
     if (e1) { setError(e1.message); return; }
@@ -47,6 +57,25 @@ function NuevaEmpresa({ onCreado }: { onCreado: () => void }) {
       </div>
       <div className="form-fila">
         <input placeholder="Domicilio" value={f.domicilio} onChange={(e) => set("domicilio", e.target.value)} style={{ minWidth: "40ch" }} />
+      </div>
+      <p className="dash-sub" style={{ margin: "10px 0 2px", fontWeight: 700 }}>Permisos y licencia (opcional)</p>
+      <div className="form-fila">
+        <input placeholder="Nº permiso de operación estatal" value={f.permiso_estatal} onChange={(e) => set("permiso_estatal", e.target.value)} style={{ minWidth: "26ch" }} />
+        <label className="dash-sub" style={{ display: "flex", flexDirection: "column", fontSize: 12 }}>Vigencia estatal
+          <input type="date" value={f.permiso_estatal_vigencia} onChange={(e) => set("permiso_estatal_vigencia", e.target.value)} />
+        </label>
+      </div>
+      <div className="form-fila">
+        <input placeholder="Nº permiso de operación federal" value={f.permiso_federal} onChange={(e) => set("permiso_federal", e.target.value)} style={{ minWidth: "26ch" }} />
+        <label className="dash-sub" style={{ display: "flex", flexDirection: "column", fontSize: 12 }}>Vigencia federal
+          <input type="date" value={f.permiso_federal_vigencia} onChange={(e) => set("permiso_federal_vigencia", e.target.value)} />
+        </label>
+      </div>
+      <div className="form-fila">
+        <input placeholder="Nº Licencia Particular Colectiva" value={f.licencia_colectiva} onChange={(e) => set("licencia_colectiva", e.target.value)} style={{ minWidth: "26ch" }} />
+        <label className="dash-sub" style={{ display: "flex", flexDirection: "column", fontSize: 12 }}>Vigencia licencia
+          <input type="date" value={f.licencia_colectiva_vigencia} onChange={(e) => set("licencia_colectiva_vigencia", e.target.value)} />
+        </label>
         <button type="submit" disabled={creando}>{creando ? "Creando…" : "Agregar empresa"}</button>
       </div>
       {error && <p style={{ color: "#b00020" }}>{error}</p>}
@@ -61,7 +90,7 @@ export default function EmpresasSeguridadPage() {
       subtitulo="Catálogo de empresas externas. Sus guardias se asignan a sitios y entran al rol de turnos de esos sitios."
       tabla="empresas_seguridad"
       modulo="empresas_seguridad"
-      select="id, folio, razon_social, rfc, registro_autoridad, contacto_nombre, contacto_tel, contacto_correo, domicilio, estatus, creado_en"
+      select="id, folio, razon_social, rfc, registro_autoridad, contacto_nombre, contacto_tel, contacto_correo, domicilio, permiso_estatal, permiso_estatal_vigencia, permiso_federal, permiso_federal_vigencia, licencia_colectiva, licencia_colectiva_vigencia, estatus, creado_en"
       placeholderBuscar="Buscar razón social, RFC, contacto…"
       columnas={[
         { header: "Folio", celda: (r) => r.folio ?? "—" },
@@ -84,6 +113,9 @@ export default function EmpresasSeguridadPage() {
             <dt>Teléfono</dt><dd>{r.contacto_tel ?? "—"}</dd>
             <dt>Correo</dt><dd>{r.contacto_correo ?? "—"}</dd>
             <dt>Domicilio</dt><dd>{r.domicilio ?? "—"}</dd>
+            <dt>Permiso estatal</dt><dd>{r.permiso_estatal ?? "—"}{r.permiso_estatal_vigencia ? ` · vig. ${r.permiso_estatal_vigencia}` : ""}</dd>
+            <dt>Permiso federal</dt><dd>{r.permiso_federal ?? "—"}{r.permiso_federal_vigencia ? ` · vig. ${r.permiso_federal_vigencia}` : ""}</dd>
+            <dt>Lic. Part. Colectiva</dt><dd>{r.licencia_colectiva ?? "—"}{r.licencia_colectiva_vigencia ? ` · vig. ${r.licencia_colectiva_vigencia}` : ""}</dd>
           </dl>
           <p style={{ marginTop: 10 }}><Link href={`/empresas-seguridad/${r.id}`} className="qbtn2">🏢 Abrir ficha / asignar sitios →</Link></p>
         </>
@@ -96,6 +128,12 @@ export default function EmpresasSeguridadPage() {
         { campo: "contacto_tel", label: "Teléfono" },
         { campo: "contacto_correo", label: "Correo" },
         { campo: "domicilio", label: "Domicilio" },
+        { campo: "permiso_estatal", label: "Nº permiso estatal" },
+        { campo: "permiso_estatal_vigencia", label: "Vigencia permiso estatal", tipo: "date" },
+        { campo: "permiso_federal", label: "Nº permiso federal" },
+        { campo: "permiso_federal_vigencia", label: "Vigencia permiso federal", tipo: "date" },
+        { campo: "licencia_colectiva", label: "Nº Licencia Particular Colectiva" },
+        { campo: "licencia_colectiva_vigencia", label: "Vigencia licencia", tipo: "date" },
       ]}
       nuevo={(onCreado) => <NuevaEmpresa onCreado={onCreado} />}
     />
