@@ -64,6 +64,7 @@ export default function IncidenciaDetallePage() {
   const [tab, setTab] = useState<Tab>("detalle");
   const [conteos, setConteos] = useState({ persona: 0, vehiculo: 0, evidencia: 0, tarea: 0, archivo: 0 });
   const [recarga, setRecarga] = useState(0); // señal para recargar historial/stepper sin depender del realtime
+  const [baseline, setBaseline] = useState(""); // instantánea de los campos editables al cargar (para detectar cambios)
 
   useEffect(() => {
     if (!params.id) return;
@@ -97,6 +98,11 @@ export default function IncidenciaDetallePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.id, (llamada as any)?.fecha_recepcion, (llamada as any)?.fecha_cierre, recarga]);
 
+  // Instantánea de los campos editables, para comparar y saber si hay cambios.
+  function snapCad(e: typeof ed, d: string, n: string) {
+    return JSON.stringify({ tipo: e.tipo, prioridad: e.prioridad, reportante: e.reportante, telefono: e.telefono, direccion: e.direccion, lat: e.lat, lng: e.lng, descripcion: d, narrativa: n });
+  }
+
   async function guardar() {
     if (!llamada) return;
     if (!ed.tipo) { setError("Selecciona el tipo de incidencia."); return; }
@@ -121,10 +127,14 @@ export default function IncidenciaDetallePage() {
     const { data, error } = await supabase.from("llamadas_cad").select("*").eq("id", params.id).maybeSingle();
     if (error) { setError(error.message); return; }
     setLlamada(data as LlamadaCad);
-    setDescripcion((data as LlamadaCad)?.descripcion ?? "");
-    setNarrativa((data as any)?.narrativa ?? "");
     const l = data as any;
-    setEd({ tipo: l.tipo ?? "", prioridad: l.prioridad ?? "media", reportante: l.reportante ?? "", telefono: l.telefono ?? "", direccion: l.direccion ?? "", lat: l.latitud != null ? String(l.latitud) : "", lng: l.longitud != null ? String(l.longitud) : "", estado_despacho: l.estado_despacho ?? "recibida" });
+    const desc = (data as LlamadaCad)?.descripcion ?? "";
+    const narr = (data as any)?.narrativa ?? "";
+    const edN = { tipo: l.tipo ?? "", prioridad: l.prioridad ?? "media", reportante: l.reportante ?? "", telefono: l.telefono ?? "", direccion: l.direccion ?? "", lat: l.latitud != null ? String(l.latitud) : "", lng: l.longitud != null ? String(l.longitud) : "", estado_despacho: l.estado_despacho ?? "recibida" };
+    setDescripcion(desc);
+    setNarrativa(narr);
+    setEd(edN);
+    setBaseline(snapCad(edN, desc, narr));  // línea base para detectar cambios reales
     supabase.rpc("rpc_registrar_bitacora", { p_tipo_accion: "CONSULTAR", p_entidad_tipo: "llamadas_cad", p_entidad_id: params.id, p_modulo: "cad" }).then(() => undefined);
   }
 
@@ -206,6 +216,8 @@ export default function IncidenciaDetallePage() {
   // Si el incidente está ACTIVO se puede editar directo; si ya está cerrado se
   // requiere pulsar "Editar incidente".
   const puedeEditar = editable || editando;
+  // ¿Hay cambios reales respecto a lo cargado? (para la barra y el aviso al salir)
+  const sucio = baseline !== "" && snapCad(ed, descripcion, narrativa) !== baseline;
   const fmtTs = (s: string | null) => (s ? new Date(s).toLocaleString() : "");
   // Tiempo de respuesta = entre la recepción y la fecha/hora de atención (en atención).
   const fmtDur = (ms: number) => { const min = Math.max(0, Math.round(ms / 60000)); const h = Math.floor(min / 60); const m = min % 60; return h > 0 ? `${h} h ${m} min` : `${m} min`; };
@@ -394,8 +406,8 @@ export default function IncidenciaDetallePage() {
         visible={puedeEditar}
         registro="incidente"
         guardando={guardando}
+        sucio={sucio}
         error={error}
-        avisarAlSalir={false}
         textoGuardar="💾 Guardar cambios"
         onGuardar={guardar}
         onDescartar={editando ? cancelarEd : undefined}

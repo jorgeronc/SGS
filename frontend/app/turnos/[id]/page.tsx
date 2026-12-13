@@ -40,6 +40,15 @@ export default function TurnoDetallePage() {
   const [forzarSitio, setForzarSitio] = useState<string | null>(null);   // sitio con el form de forzar abierto
   const [reqSitio, setReqSitio] = useState<Record<string, { guardias: number; superv: number; folio: string | null }>>({}); // dotación contractual requerida por sitio
   const [empSitios, setEmpSitios] = useState<any[]>([]);                 // empresa_sitios activos (sitio_id, empresa_seguridad_id, exclusivo)
+  const [baseline, setBaseline] = useState("");                          // instantánea del roster al cargar (para detectar cambios)
+
+  // Instantánea del roster (guardias marcados + sitio, supervisores, coordinador)
+  // para detectar si hay cambios reales respecto a lo cargado.
+  function snapTurno(s: Record<string, Sel>, sv: Record<string, string>, coord: string) {
+    const g = Object.entries(s).filter(([, v]) => v.checked).map(([pid, v]) => `${pid}:${v.sitio_id || ""}`).sort();
+    const sup = Object.entries(sv).filter(([, v]) => v).map(([sid, v]) => `${sid}:${v}`).sort();
+    return JSON.stringify({ g, sup, coord });
+  }
 
   async function cargar() {
     const { data: t } = await supabase.from("turnos")
@@ -77,6 +86,7 @@ export default function TurnoDetallePage() {
     const sm: Record<string, string> = {};
     ((ts as any[]) ?? []).forEach((r) => { if (r.sitio_id) sm[r.sitio_id] = r.supervisor_personal_id; });
     setSuperv(sm);
+    setBaseline(snapTurno(inicial, sm, (t as any)?.coordinador_id ?? ""));  // línea base para detectar cambios
 
     // Personal disponible (sin conflicto de fatiga) para relevo/ajustes.
     const { data: disp, error: eDisp } = await supabase.rpc("rpc_guardias_disponibles", { p_turno: params.id });
@@ -258,6 +268,8 @@ export default function TurnoDetallePage() {
   const puedeActivar = !inicioTurno || inicioTurno.getTime() - Date.now() <= 2 * 60 * 60 * 1000;
   const activarHint = inicioTurno ? `Se podrá activar a partir de ${new Date(inicioTurno.getTime() - 2 * 60 * 60 * 1000).toLocaleString()}` : "";
   const seleccionados = Object.values(sel).filter((v) => v.checked).length;
+  // ¿Hay cambios reales en el roster respecto a lo cargado?
+  const sucio = baseline !== "" && snapTurno(sel, superv, coordinadorId) !== baseline;
   const sitiosActivos = Array.from(new Set(Object.values(sel).filter((v) => v.checked && v.sitio_id).map((v) => v.sitio_id)));
   const sitioNombre = (sid: string) => sitios.find((s) => s.id === sid)?.nombre ?? sid;
   // ¿El guardia puede cubrir el sitio? Interno: cualquier sitio no exclusivo.
@@ -509,6 +521,7 @@ export default function TurnoDetallePage() {
         visible={editando && puedeEditar}
         registro="turno"
         guardando={guardando}
+        sucio={sucio}
         error={error}
         textoGuardar="💾 Guardar turno"
         onGuardar={guardar}
