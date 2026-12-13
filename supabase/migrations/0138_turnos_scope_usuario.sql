@@ -13,9 +13,11 @@
 -- =====================================================================
 
 -- Personal ligado a la cuenta actual (null si no tiene).
+-- El puente cuenta<->personal es personal.usuario_id (0062/0112); la columna
+-- usuarios_perfil.personal_id fue eliminada en 0112, no se usa.
 create or replace function fn_personal_actual()
 returns uuid language sql stable security definer set search_path = public as $$
-  select personal_id from usuarios_perfil where id = auth.uid();
+  select id from personal where usuario_id = auth.uid() and estatus = 'activo' limit 1;
 $$;
 grant execute on function fn_personal_actual() to authenticated;
 
