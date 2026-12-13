@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabaseClient";
+import BarraGuardar from "@/app/components/BarraGuardar";
 
 const hoyISO = () => new Date().toISOString().slice(0, 10);
 function nombre(p: any) {
@@ -502,6 +503,22 @@ export default function TurnoDetallePage() {
         })()}
       </aside>
       </div>)}
+
+      {/* Barra flotante de guardar: Guardar siempre a la vista en roles largos. */}
+      <BarraGuardar
+        visible={editando && puedeEditar}
+        registro="turno"
+        guardando={guardando}
+        error={error}
+        textoGuardar="💾 Guardar turno"
+        onGuardar={guardar}
+        onDescartar={() => { cargar(); }}
+        extra={turno.estado === "borrador" ? (
+          <button type="button" className="sgs-sbtn ghost" onClick={activar} disabled={guardando || !puedeActivar} title={!puedeActivar ? activarHint : undefined}>
+            ✔ Activar turno
+          </button>
+        ) : undefined}
+      />
     </main>
   );
 }

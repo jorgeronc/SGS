@@ -850,3 +850,37 @@ a.gcard:hover { border-color: var(--sc-accent); }
 .sc-tab:hover { color: var(--sc-text); }
 .sc-tab.on { color: var(--sc-accent); border-bottom-color: var(--sc-accent); font-weight: 600; }
 .sc-tabbody { padding: 18px 0; }
+
+/* ===================================================================
+   Barra flotante de guardar (componente BarraGuardar) — SGS
+   Fondo marino (--sc-ink); botón primario en naranja SGS (--sc-btn).
+   Colócala como último hijo de la columna del formulario; ningún
+   ancestro debe tener overflow:hidden/auto (rompe position:sticky).
+   =================================================================== */
+.sgs-savebar {
+  position: sticky; bottom: 12px; z-index: 8;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-top: 16px; padding: 10px 14px;
+  background: var(--sc-ink); color: #fff;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(14,27,42,.22);
+  font-size: 13.5px; font-weight: 600;
+}
+.sgs-savebar .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sc-btn); flex: 0 0 auto; }
+.sgs-savebar .msg { color: #eaf0f8; }
+.sgs-savebar .sp  { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.sgs-savebar .err { flex-basis: 100%; order: 3; color: #ffb4bf; font-weight: 600; font-size: 12.5px; }
+
+.sgs-sbtn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border-radius: 8px;
+  border: 1px solid var(--sc-card-line);
+  background: var(--sc-content); color: var(--sc-text);
+  font-weight: 600; font-size: 13.5px; white-space: nowrap; cursor: pointer;
+}
+.sgs-sbtn:hover { border-color: var(--sc-text-faint); filter: none; }
+.sgs-sbtn:disabled { opacity: .6; cursor: default; }
+.sgs-sbtn.pri { background: var(--sc-btn); border-color: var(--sc-btn); color: #3a2410; }
+.sgs-sbtn.pri:hover { filter: brightness(.96); }
+.sgs-sbtn.ghost { background: transparent; border-color: transparent; color: #c9d6e2; }
+.sgs-sbtn.ghost:hover { background: rgba(255,255,255,.08); border-color: transparent; }
