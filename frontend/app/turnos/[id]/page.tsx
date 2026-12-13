@@ -38,6 +38,7 @@ export default function TurnoDetallePage() {
   const [forzar, setForzar] = useState<{ personal: string; motivo: string } | null>(null); // relevo forzado (fatiga)
   const [forzarSitio, setForzarSitio] = useState<string | null>(null);   // sitio con el form de forzar abierto
   const [reqSitio, setReqSitio] = useState<Record<string, { guardias: number; superv: number; folio: string | null }>>({}); // dotación contractual requerida por sitio
+  const [empSitios, setEmpSitios] = useState<any[]>([]);                 // empresa_sitios activos (sitio_id, empresa_seguridad_id, exclusivo)
 
   async function cargar() {
     const { data: t } = await supabase.from("turnos")
@@ -48,16 +49,18 @@ export default function TurnoDetallePage() {
     // Borrador abre en edición; activo/cerrado abren en vista (solo el roster).
     setEditando((t as any)?.estado === "borrador");
 
-    const [{ data: gs }, { data: ss }, { data: tg }, { data: ts }, { data: perfiles }] = await Promise.all([
-      supabase.from("personal").select("id, categoria, usuario_id, persona:personas(nombre, apellido_paterno, apellido_materno)")
+    const [{ data: gs }, { data: ss }, { data: tg }, { data: ts }, { data: perfiles }, { data: es }] = await Promise.all([
+      supabase.from("personal").select("id, categoria, usuario_id, tipo_contratacion, empresa_seguridad_id, persona:personas(nombre, apellido_paterno, apellido_materno), empresa:empresas_seguridad(razon_social)")
         .eq("estatus", "activo").eq("estado_laboral", "activo"),
       supabase.from("sitios").select("id, nombre, cliente:clientes(razon_social)").eq("estatus", "activo").order("nombre"),
       supabase.from("turno_guardias").select("personal_id, sitio_id").eq("turno_id", params.id),
       supabase.from("turno_supervisores").select("sitio_id, supervisor_personal_id").eq("turno_id", params.id).eq("estatus", "activo"),
       supabase.from("usuarios_perfil").select("id, rol"),
+      supabase.from("empresa_sitios").select("sitio_id, empresa_seguridad_id, exclusivo").eq("estatus", "activo"),
     ]);
     setGuardias((gs as any[]) ?? []);
     setSitios((ss as any[]) ?? []);
+    setEmpSitios((es as any[]) ?? []);
     // Rol de cada personal (por su cuenta ligada) para filtrar coordinador/supervisor.
     const rolPorUsuario = new Map<string, string>(((perfiles as any[]) ?? []).map((p) => [p.id, p.rol]));
     const rmap: Record<string, string> = {};
@@ -121,9 +124,15 @@ export default function TurnoDetallePage() {
   function soltarEnSitio(pid: string, rol: string, sid: string) {
     if (rol === "supervisor" && sid !== "__sin__") {
       setSuperv((s) => ({ ...s, [sid]: pid }));
-    } else {
-      setSel((s) => ({ ...s, [pid]: { checked: true, sitio_id: sid === "__sin__" ? "" : sid } }));
+      return;
     }
+    const g = guardias.find((x) => x.id === pid);
+    if (sid !== "__sin__" && g && !elegibleEnSitio(g, sid)) {
+      setError(`${nombre(g)} no puede cubrir ${sitioNombre(sid)}: ${g.tipo_contratacion === "externo" ? "su empresa no está asignada a ese sitio (o el sitio es exclusivo de otra empresa)" : "el sitio es exclusivo de una empresa externa"}.`);
+      return;
+    }
+    setError(null);
+    setSel((s) => ({ ...s, [pid]: { checked: true, sitio_id: sid === "__sin__" ? "" : sid } }));
   }
   // Relevo forzado (coordinador/administrador): asigna omitiendo la fatiga y con motivo.
   async function forzarRelevo(sid: string) {
@@ -140,6 +149,17 @@ export default function TurnoDetallePage() {
 
   async function guardar() {
     setGuardando(true); setError(null); setMensaje(null);
+
+    // Validar elegibilidad por sitio (interno / externo + empresa) antes de guardar.
+    for (const [pid, v] of Object.entries(sel)) {
+      if (v.checked && v.sitio_id) {
+        const g = guardias.find((x) => x.id === pid);
+        if (g && !elegibleEnSitio(g, v.sitio_id)) {
+          setError(`${nombre(g)} no puede cubrir ${sitioNombre(v.sitio_id)}: su tipo de contratación o empresa no corresponde a ese sitio. Corrige antes de guardar.`);
+          setGuardando(false); return;
+        }
+      }
+    }
 
     // Sitios con supervisor asignado. El supervisor forma parte del turno vía
     // turno_supervisores (abajo) + la cabecera; NO se mete en turno_guardias (no es
@@ -239,6 +259,24 @@ export default function TurnoDetallePage() {
   const seleccionados = Object.values(sel).filter((v) => v.checked).length;
   const sitiosActivos = Array.from(new Set(Object.values(sel).filter((v) => v.checked && v.sitio_id).map((v) => v.sitio_id)));
   const sitioNombre = (sid: string) => sitios.find((s) => s.id === sid)?.nombre ?? sid;
+  // ¿El guardia puede cubrir el sitio? Interno: cualquier sitio no exclusivo.
+  // Externo: solo sitios donde su empresa está asignada; o el sitio exclusivo de su empresa.
+  function elegibleEnSitio(g: any, sid: string) {
+    if (!g || !sid || sid === "__sin__") return true;
+    const excl = empSitios.find((r) => r.sitio_id === sid && r.exclusivo);
+    if (excl) return g.tipo_contratacion === "externo" && g.empresa_seguridad_id === excl.empresa_seguridad_id;
+    if (g.tipo_contratacion !== "externo") return true;
+    return empSitios.some((r) => r.sitio_id === sid && r.empresa_seguridad_id === g.empresa_seguridad_id);
+  }
+  // Sitios elegibles para un guardia (para acotar el selector de sitio por fila).
+  const sitiosElegibles = (g: any) => sitios.filter((si) => elegibleEnSitio(g, si.id));
+  // Etiqueta Interno / Externo (+ empresa) para pintar junto al nombre.
+  function badge(g: any) {
+    if (g?.tipo_contratacion === "externo") {
+      return <span className="dash-sub" title={g?.empresa?.razon_social ?? "Externo"} style={{ fontSize: 11, color: "#b4690e" }}> · 🔶 {g?.empresa?.razon_social ?? "Externo"}</span>;
+    }
+    return <span className="dash-sub" style={{ fontSize: 11 }}> · 🏠 Interno</span>;
+  }
   // Solo personal con cuenta de rol coordinador / supervisor.
   const coordinadores = guardias.filter((g) => rolPorPersonal[g.id] === "coordinador");
   const supervisores = guardias.filter((g) => rolPorPersonal[g.id] === "supervisor");
@@ -315,7 +353,7 @@ export default function TurnoDetallePage() {
                         <>
                           <span className="dash-sub" style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: ".05em" }}>Guardias</span>
                           <ul style={{ margin: "2px 0 0", paddingLeft: 18 }}>
-                            {gs.map((g: any) => <li key={g.id}>{nombre(g)}{g.categoria ? <span className="dash-sub"> · {g.categoria}</span> : null}</li>)}
+                            {gs.map((g: any) => <li key={g.id}>{nombre(g)}{g.categoria ? <span className="dash-sub"> · {g.categoria}</span> : null}{badge(g)}</li>)}
                           </ul>
                         </>
                       )}
@@ -378,11 +416,14 @@ export default function TurnoDetallePage() {
                   <tbody>
                     {gs.map((g) => (
                       <tr key={g.id}>
-                        <td>{nombre(g)}{g.categoria ? <span className="dash-sub"> · {g.categoria}</span> : null}</td>
+                        <td>{nombre(g)}{g.categoria ? <span className="dash-sub"> · {g.categoria}</span> : null}{badge(g)}</td>
                         <td style={{ width: 200 }}>
                           <select value={sel[g.id]?.sitio_id ?? ""} disabled={!puedeEditar} onChange={(e) => setSitio(g.id, e.target.value)}>
                             <option value="">— Sitio —</option>
-                            {sitios.map((si) => <option key={si.id} value={si.id}>{si.nombre}</option>)}
+                            {sitiosElegibles(g).map((si) => <option key={si.id} value={si.id}>{si.nombre}</option>)}
+                            {sel[g.id]?.sitio_id && !sitiosElegibles(g).some((si) => si.id === sel[g.id]?.sitio_id) && (
+                              <option value={sel[g.id]!.sitio_id}>{sitioNombre(sel[g.id]!.sitio_id)} (no elegible)</option>
+                            )}
                           </select>
                         </td>
                         <td style={{ width: 70 }}><button className="secundario" style={{ padding: "2px 8px" }} disabled={!puedeEditar} onClick={() => toggle(g.id)}>Quitar</button></td>
@@ -451,7 +492,7 @@ export default function TurnoDetallePage() {
                   <div key={g.id} draggable onDragStart={(e) => e.dataTransfer.setData("sgsdnd", `${g.id}|guardia`)}
                     title="Arrastra a un sitio o usa ＋"
                     style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 0", borderBottom: "1px solid var(--sc-card-line)", fontSize: 13, cursor: "grab" }}>
-                    <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>⠿ {nombre(g)}</span>
+                    <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>⠿ {nombre(g)}{badge(g)}</span>
                     <button className="secundario" style={{ padding: "2px 8px" }} onClick={() => agregarGuardia(g.id)}>＋</button>
                   </div>
                 ))}

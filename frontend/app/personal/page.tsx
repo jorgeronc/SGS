@@ -30,10 +30,12 @@ function Vigencia({ fecha }: { fecha: string | null }) {
   return <span style={{ color, fontWeight: 600 }}>{d.toLocaleDateString()}{etq}</span>;
 }
 
+type Empresa = { id: string; razon_social: string };
+
 // Alta de Guardia: crea la persona (índice maestro) + el registro de personal
 // ligado, con su categoría. El resto de campos (registro, control de confianza,
 // portación, contacto) se completan en la edición de la ficha.
-function NuevoGuardia({ onCreado }: { onCreado: () => void }) {
+function NuevoGuardia({ onCreado, empresas }: { onCreado: () => void; empresas: Empresa[] }) {
   const [nombre, setNombre] = useState("");
   const [apPaterno, setApPaterno] = useState("");
   const [apMaterno, setApMaterno] = useState("");
@@ -46,6 +48,8 @@ function NuevoGuardia({ onCreado }: { onCreado: () => void }) {
   const [categoria, setCategoria] = useState("");
   const [telefono, setTelefono] = useState("");
   const [estado, setEstado] = useState("activo");
+  const [tipoContratacion, setTipoContratacion] = useState<"interno" | "externo">("interno");
+  const [empresaId, setEmpresaId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
   const [avisos, setAvisos] = useState<RegistroSimilar[] | null>(null);
@@ -64,6 +68,7 @@ function NuevoGuardia({ onCreado }: { onCreado: () => void }) {
     e.preventDefault();
     setError(null);
     if (!nombre.trim()) { setError("El nombre es obligatorio."); return; }
+    if (tipoContratacion === "externo" && !empresaId) { setError("Un guardia externo debe tener una empresa de seguridad."); return; }
     setCreando(true);
     const similares = await personasSimilares({ curp, nombre, apellido_paterno: apPaterno });
 
@@ -89,6 +94,8 @@ function NuevoGuardia({ onCreado }: { onCreado: () => void }) {
       categoria: categoria || null,
       telefono: telefono.trim() || null,
       estado_laboral: estado,
+      tipo_contratacion: tipoContratacion,
+      empresa_seguridad_id: tipoContratacion === "externo" ? empresaId : null,
     });
     setCreando(false);
     if (ePer) { setError(ePer.message); return; }
@@ -141,38 +148,69 @@ function NuevoGuardia({ onCreado }: { onCreado: () => void }) {
           <option value="suspendido">Suspendido</option>
           <option value="baja">Baja</option>
         </select>
+      </div>
+      <div className="form-fila">
+        <select value={tipoContratacion} onChange={(e) => { const v = e.target.value as "interno" | "externo"; setTipoContratacion(v); if (v === "interno") setEmpresaId(""); }}>
+          <option value="interno">Interno (empleado)</option>
+          <option value="externo">Externo (empresa de seguridad)</option>
+        </select>
+        {tipoContratacion === "externo" && (
+          <select value={empresaId} onChange={(e) => setEmpresaId(e.target.value)} required style={{ minWidth: "24ch" }}>
+            <option value="">— Empresa externa —</option>
+            {empresas.map((em) => <option key={em.id} value={em.id}>{em.razon_social}</option>)}
+          </select>
+        )}
         <button type="submit" disabled={creando}>{creando ? "Creando…" : "Agregar guardia"}</button>
       </div>
+      {tipoContratacion === "externo" && empresas.length === 0 && (
+        <p className="dash-sub">No hay empresas externas registradas. Agrégalas en <Link href="/empresas-seguridad" className="qbtn2" style={{ padding: 0, border: "none" }}>Empresas de seguridad</Link>.</p>
+      )}
       {error && <p style={{ color: "#b00020" }}>{error}</p>}
     </form>
   );
 }
 
+// Etiqueta Interno/Externo (+ empresa) de un guardia.
+function Contratacion({ r }: { r: any }) {
+  if (r.tipo_contratacion === "externo") {
+    return <span>🔶 Externo{r.empresa?.razon_social ? <span className="dash-sub"> · {r.empresa.razon_social}</span> : null}</span>;
+  }
+  return <span>🏠 Interno</span>;
+}
+
 export default function GuardiasPage() {
+  const [empresas, setEmpresas] = useState<Empresa[]>([]);
+  useEffect(() => {
+    supabase.from("empresas_seguridad").select("id, razon_social").eq("estatus", "activo").order("razon_social")
+      .then(({ data }) => setEmpresas((data as any[]) ?? []));
+  }, []);
+
   return (
     <ListaMaestra
       titulo="Guardias"
       subtitulo="Guardias de seguridad (ligado a Personas)"
       tabla="personal"
       modulo="personal"
-      select="id, numero_placa, categoria, telefono, registro_autoridad, registro_vigencia, control_confianza, control_confianza_vigencia, porta_arma, licencia_colectiva, contacto_emergencia_nombre, contacto_emergencia_tel, estado_laboral, estatus, creado_en, persona:personas(nombre, apellido_paterno, apellido_materno, fotografias)"
+      select="id, numero_placa, categoria, telefono, registro_autoridad, registro_vigencia, control_confianza, control_confianza_vigencia, porta_arma, licencia_colectiva, contacto_emergencia_nombre, contacto_emergencia_tel, estado_laboral, tipo_contratacion, empresa_seguridad_id, estatus, creado_en, persona:personas(nombre, apellido_paterno, apellido_materno, fotografias), empresa:empresas_seguridad(razon_social)"
       miniatura={(r) => r.persona?.fotografias}
       placeholderBuscar="Buscar gafete, categoría, nombre…"
       columnas={[
         { header: "Gafete", celda: (r) => r.numero_placa ?? "s/gafete" },
         { header: "Nombre", celda: (r) => nombrePersona(r.persona) },
         { header: "Categoría", celda: (r) => r.categoria ?? "—" },
+        { header: "Contratación", celda: (r) => <Contratacion r={r} /> },
         { header: "Registro (vig.)", celda: (r) => <Vigencia fecha={r.registro_vigencia} /> },
-        { header: "Control conf. (vig.)", celda: (r) => <Vigencia fecha={r.control_confianza_vigencia} /> },
         { header: "Arma", celda: (r) => (r.porta_arma ? "Sí" : "No") },
         { header: "Estado", celda: (r) => r.estado_laboral },
         { header: "Estatus", celda: (r) => <span className={r.estatus === "activo" ? "badge-activo" : "badge-cancelado"}>{r.estatus}</span> },
       ]}
-      textoBusqueda={(r) => `${r.numero_placa ?? ""} ${r.categoria ?? ""} ${nombrePersona(r.persona)}`}
+      textoBusqueda={(r) => `${r.numero_placa ?? ""} ${r.categoria ?? ""} ${nombrePersona(r.persona)} ${r.empresa?.razon_social ?? ""}`}
       detalleHref={(r) => `/personal/${r.id}`}
       filtros={[
         { k: "todos", label: "Todos" },
         { k: "activos", label: "Activos", test: (r) => r.estado_laboral === "activo" && r.estatus === "activo" },
+        { k: "internos", label: "Internos", test: (r) => r.tipo_contratacion !== "externo" },
+        { k: "externos", label: "Externos", test: (r) => r.tipo_contratacion === "externo" },
         { k: "armados", label: "Armados", test: (r) => !!r.porta_arma },
         { k: "vencidos", label: "Vigencia vencida", test: (r) => {
           const hoy = new Date().toISOString().slice(0, 10);
@@ -185,6 +223,7 @@ export default function GuardiasPage() {
           <dl className="sc-kv">
             <dt>Gafete / ID</dt><dd>{r.numero_placa ?? "—"}</dd>
             <dt>Categoría</dt><dd>{r.categoria ?? "—"}</dd>
+            <dt>Contratación</dt><dd><Contratacion r={r} /></dd>
             <dt>Teléfono</dt><dd>{r.telefono ?? "—"}</dd>
             <dt>Registro autoridad</dt><dd>{r.registro_autoridad ?? "—"}</dd>
             <dt>Vigencia registro</dt><dd><Vigencia fecha={r.registro_vigencia} /></dd>
@@ -202,6 +241,34 @@ export default function GuardiasPage() {
         { campo: "categoria", label: "Categoría", tipo: "select", opciones: CATEGORIAS },
         { campo: "telefono", label: "Teléfono de contacto" },
         { campo: "estado_laboral", label: "Estado laboral", tipo: "select", opciones: ["activo", "licencia", "suspendido", "baja"] },
+        {
+          campo: "tipo_contratacion", label: "Contratación", tipo: "custom",
+          persistCampos: ["tipo_contratacion", "empresa_seguridad_id"],
+          render: (b, setB) => {
+            const tipo = b?.tipo_contratacion ?? "interno";
+            return (
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                <label className="sc-edit-l"><span>Tipo de contratación</span>
+                  <select value={tipo} onChange={(e) => {
+                    const v = e.target.value;
+                    setB((d: any) => ({ ...d, tipo_contratacion: v, empresa_seguridad_id: v === "interno" ? null : d?.empresa_seguridad_id ?? "" }));
+                  }}>
+                    <option value="interno">Interno (empleado)</option>
+                    <option value="externo">Externo (empresa de seguridad)</option>
+                  </select>
+                </label>
+                {tipo === "externo" && (
+                  <label className="sc-edit-l"><span>Empresa externa</span>
+                    <select value={b?.empresa_seguridad_id ?? ""} onChange={(e) => setB((d: any) => ({ ...d, empresa_seguridad_id: e.target.value || null }))}>
+                      <option value="">— Empresa —</option>
+                      {empresas.map((em) => <option key={em.id} value={em.id}>{em.razon_social}</option>)}
+                    </select>
+                  </label>
+                )}
+              </div>
+            );
+          },
+        },
         { campo: "registro_autoridad", label: "Registro / credencial (autoridad)" },
         { campo: "registro_vigencia", label: "Vigencia del registro", tipo: "date" },
         { campo: "control_confianza", label: "Control y confianza", tipo: "select", opciones: CONTROL },
@@ -211,7 +278,7 @@ export default function GuardiasPage() {
         { campo: "contacto_emergencia_nombre", label: "Contacto de emergencia" },
         { campo: "contacto_emergencia_tel", label: "Tel. contacto de emergencia" },
       ]}
-      nuevo={(onCreado) => <NuevoGuardia onCreado={onCreado} />}
+      nuevo={(onCreado) => <NuevoGuardia onCreado={onCreado} empresas={empresas} />}
     />
   );
 }

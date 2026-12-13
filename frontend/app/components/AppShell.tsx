@@ -91,6 +91,7 @@ export const GRUPOS: { grupo: string; items: { href: string; label: string; ico:
       { href: "/contratos", label: "Contratos", ico: "📑" },
       { href: "/sla", label: "Metas de SLA", ico: "🎯" },
       { href: "/personal", label: "Guardias", ico: "★" },
+      { href: "/empresas-seguridad", label: "Empresas de seguridad", ico: "🏢" },
       { href: "/patrullas", label: "Unidades", ico: "▣" },
       { href: "/armamento", label: "Armamento", ico: "⚔" },
       { href: "/comunicacion", label: "Comunicación", ico: "📻" },
