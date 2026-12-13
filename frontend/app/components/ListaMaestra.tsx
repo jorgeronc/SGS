@@ -99,6 +99,9 @@ export default function ListaMaestra({
   agruparPor,
   sinToggleCancelados = false,
   sinEncabezado = false,
+  sinBuscador = false,
+  controles,
+  filtroExtra,
 }: {
   titulo: string;
   subtitulo?: string;
@@ -126,6 +129,9 @@ export default function ListaMaestra({
   miniatura?: (r: any) => unknown;  // devuelve el arreglo `fotografias`; muestra columna de miniatura
   agruparPor?: (r: any) => string;  // agrupa la lista por esta etiqueta (encabezado por grupo, orden alfabético)
   sinToggleCancelados?: boolean;    // oculta el checkbox "Mostrar cancelados" (cancelados siempre ocultos)
+  sinBuscador?: boolean;            // oculta la barra de búsqueda (para encabezados con solo título + controles)
+  controles?: ReactNode;            // controles propios en la barra de herramientas (p. ej. combos de filtro)
+  filtroExtra?: (r: any) => boolean; // predicado adicional para filtrar filas (lo controla la pantalla)
 }) {
   const [filas, setFilas] = useState<any[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -224,6 +230,7 @@ export default function ListaMaestra({
       // Por defecto se ocultan los cancelados; el checkbox los muestra.
       if (!mostrarCancelados && r.estatus === "cancelado") return false;
       if (fdef?.test && !fdef.test(r)) return false;
+      if (filtroExtra && !filtroExtra(r)) return false;
       if (t && !textoBusqueda(r).toLowerCase().includes(t)) return false;
       for (let i = 0; i < fav.length; i++) {
         const v = (avz[i] ?? "").trim();
@@ -238,7 +245,7 @@ export default function ListaMaestra({
       }
       return true;
     });
-  }, [filas, filtro, q, filtros, textoBusqueda, filtrosAvanzados, avz, mostrarCancelados]);
+  }, [filas, filtro, q, filtros, textoBusqueda, filtrosAvanzados, avz, mostrarCancelados, filtroExtra]);
 
   // URL del mapa (nueva pestaña) con los filtros avanzados aplicados.
   function mapaHref(): string {
@@ -333,10 +340,13 @@ export default function ListaMaestra({
       {!sinEncabezado && <p className="dash-sub">{subtitulo ?? `${filas.length} registros`}</p>}
 
       <div className="sc-toolbar">
-        <div className="sc-search">
-          <span className="mag">⌕</span>
-          <input placeholder={placeholderBuscar} value={q} onChange={(e) => setQ(e.target.value)} />
-        </div>
+        {!sinBuscador && (
+          <div className="sc-search">
+            <span className="mag">⌕</span>
+            <input placeholder={placeholderBuscar} value={q} onChange={(e) => setQ(e.target.value)} />
+          </div>
+        )}
+        {controles}
         {filtros.map((f) => (
           <span key={f.k} className={`sc-chip${filtro === f.k ? " on" : ""}`} onClick={() => setFiltro(f.k)}>
             {f.label}

@@ -21,7 +21,7 @@ const TIPOS = [
 // cliente. Aquí se asignan guardias y turnos (módulos siguientes).
 function NuevoSitio({ onCreado }: { onCreado: () => void }) {
   const [clientes, setClientes] = useState<{ id: string; razon_social: string }[]>([]);
-  const [f, setF] = useState({ cliente_id: "", nombre: "", tipo: "", direccion: "", lat: "", lng: "", num_guardias: "", horario: "" });
+  const [f, setF] = useState({ cliente_id: "", nombre: "", tipo: "", estado: "", ciudad: "", direccion: "", lat: "", lng: "", num_guardias: "", horario: "" });
   const [jur, setJur] = useState(""); const [paisJur, setPaisJur] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
@@ -55,6 +55,8 @@ function NuevoSitio({ onCreado }: { onCreado: () => void }) {
       cliente_id: f.cliente_id,
       nombre: f.nombre.trim(),
       tipo: f.tipo || null,
+      estado: f.estado.trim() || null,
+      ciudad: f.ciudad.trim() || null,
       direccion: f.direccion || null,
       latitud: f.lat ? Number(f.lat) : null,
       longitud: f.lng ? Number(f.lng) : null,
@@ -75,6 +77,10 @@ function NuevoSitio({ onCreado }: { onCreado: () => void }) {
         </select>
         <input placeholder="Nombre del sitio" value={f.nombre} onChange={(e) => set("nombre", e.target.value)} required />
         <CatalogoSelect categoria="tipo_sitio" value={f.tipo} onChange={(v) => set("tipo", v)} placeholder="— Tipo —" />
+      </div>
+      <div className="form-fila">
+        <input placeholder="Estado / entidad" value={f.estado} onChange={(e) => set("estado", e.target.value)} />
+        <input placeholder="Ciudad / municipio" value={f.ciudad} onChange={(e) => set("ciudad", e.target.value)} />
       </div>
       <label className="dash-sub" style={{ display: "block", marginTop: 6 }}>Ubicación del sitio — escribe la dirección y búscala, <b>o</b> haz clic / arrastra el marcador en el mapa para tomar el punto (la dirección se completa sola):</label>
       <DireccionGeocode direccion={f.direccion} lat={f.lat} lng={f.lng}
@@ -100,18 +106,18 @@ export default function SitiosPage() {
       subtitulo="Puestos de servicio (por cliente); ahí se asignan guardias y turnos"
       tabla="sitios"
       modulo="sitios"
-      select="id, folio, cliente_id, nombre, tipo, direccion, referencia, latitud, longitud, radio_geofence_m, num_guardias, horario, estatus, creado_en, cliente:clientes(razon_social)"
-      placeholderBuscar="Buscar sitio, cliente, dirección…"
+      select="id, folio, cliente_id, nombre, tipo, estado, ciudad, direccion, referencia, latitud, longitud, radio_geofence_m, num_guardias, horario, estatus, creado_en, cliente:clientes(razon_social)"
+      placeholderBuscar="Buscar sitio, cliente, dirección, ciudad…"
       columnas={[
         { header: "Folio", celda: (r) => r.folio ?? "—" },
         { header: "Cliente", celda: (r) => r.cliente?.razon_social ?? "—" },
         { header: "Sitio", celda: (r) => r.nombre },
         { header: "Tipo", celda: (r) => r.tipo ?? "—" },
-        { header: "Dirección", celda: (r) => r.direccion ?? "—" },
+        { header: "Ciudad / Estado", celda: (r) => [r.ciudad, r.estado].filter(Boolean).join(", ") || "—" },
         { header: "Guardias", celda: (r) => (r.num_guardias ?? "—") },
         { header: "Estatus", celda: (r) => <span className={r.estatus === "activo" ? "badge-activo" : "badge-cancelado"}>{r.estatus}</span> },
       ]}
-      textoBusqueda={(r) => `${r.folio ?? ""} ${r.nombre} ${r.cliente?.razon_social ?? ""} ${r.direccion ?? ""}`}
+      textoBusqueda={(r) => `${r.folio ?? ""} ${r.nombre} ${r.cliente?.razon_social ?? ""} ${r.direccion ?? ""} ${r.ciudad ?? ""} ${r.estado ?? ""}`}
       detalleHref={(r) => `/clientes/${r.cliente_id}`}
       agruparPor={(r) => r.cliente?.razon_social ?? "Sin cliente"}
       quickView={(r) => (
@@ -121,6 +127,8 @@ export default function SitiosPage() {
             <dt>Folio</dt><dd>{r.folio ?? "—"}</dd>
             <dt>Cliente</dt><dd>{r.cliente?.razon_social ?? "—"}</dd>
             <dt>Tipo</dt><dd>{r.tipo ?? "—"}</dd>
+            <dt>Estado</dt><dd>{r.estado ?? "—"}</dd>
+            <dt>Ciudad</dt><dd>{r.ciudad ?? "—"}</dd>
             <dt>Dirección</dt><dd>{r.direccion ?? "—"}</dd>
             <dt>Referencia</dt><dd>{r.referencia ?? "—"}</dd>
             <dt>Latitud</dt><dd>{r.latitud ?? "—"}</dd>
@@ -141,6 +149,8 @@ export default function SitiosPage() {
         { campo: "cliente_id", label: "Cliente", tipo: "custom", persistCampos: ["cliente_id"], render: (b, setB) => <SelectRelacionEdit borrador={b} setBorrador={setB} campo="cliente_id" label="Cliente" tabla="clientes" cols="id, razon_social" orden="razon_social" etiqueta={(o) => o.razon_social} placeholder="— Cliente —" /> },
         { campo: "nombre", label: "Nombre del sitio" },
         { campo: "tipo", label: "Tipo", tipo: "select", opciones: TIPOS },
+        { campo: "estado", label: "Estado / entidad" },
+        { campo: "ciudad", label: "Ciudad / municipio" },
         { campo: "direccion", label: "Dirección" },
         { campo: "referencia", label: "Referencia" },
         { campo: "latitud", label: "Latitud", tipo: "number" },
