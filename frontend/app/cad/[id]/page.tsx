@@ -10,6 +10,7 @@ import MapaUbicacion from "@/app/components/MapaUbicacion";
 import MapaPicker from "@/app/components/MapaPicker";
 import DespachoRecursos from "@/app/components/DespachoRecursos";
 import { CatalogoSelect } from "@/app/components/CatalogoSelect";
+import BarraGuardar from "@/app/components/BarraGuardar";
 import DireccionGeocode from "@/app/components/DireccionGeocode";
 import VisorTransmision from "@/app/components/VisorTransmision";
 import GrabacionesTransmision from "@/app/components/GrabacionesTransmision";
@@ -387,11 +388,24 @@ export default function IncidenciaDetallePage() {
         </div>
       </div>
 
-      {puedeEditar && (
-        <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}>
-          <button style={btnP} onClick={guardar} disabled={guardando}>{guardando ? "Guardando…" : "💾 Guardar cambios"}</button>
-        </div>
-      )}
+      {/* Barra flotante de guardar: Guardar siempre a la vista. Acción esencial
+          extra en el detalle de incidente: Cerrar (concluir) el incidente. */}
+      <BarraGuardar
+        visible={puedeEditar}
+        registro="incidente"
+        guardando={guardando}
+        error={error}
+        avisarAlSalir={false}
+        textoGuardar="💾 Guardar cambios"
+        onGuardar={guardar}
+        onDescartar={editando ? cancelarEd : undefined}
+        extra={editable ? (
+          <button type="button" className="sgs-sbtn" style={{ background: "#e23b53", borderColor: "#e23b53", color: "#fff" }}
+            onClick={() => { setError(null); setConclusion(""); setMotivoCancel(""); setCerrando(true); }} disabled={guardando}>
+            🔒 Cerrar incidente
+          </button>
+        ) : undefined}
+      />
 
       {cerrando && (
         <div className="cad-modal-back" onClick={() => setCerrando(false)}>
