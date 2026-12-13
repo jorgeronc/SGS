@@ -123,6 +123,7 @@ export default function DirectorioPage() {
       modulo="directorio_autoridades"
       orderBy="tipo"
       select="id, folio, tipo, nombre, telefono, telefono_alt, contacto, correo, estado, ciudad, direccion, notas, sitio_id, estatus, creado_en"
+      sinEncabezado
       sinBuscador
       controles={controles}
       filtroExtra={(r) => cubreZona(r, fEstado, fCiudad)}
