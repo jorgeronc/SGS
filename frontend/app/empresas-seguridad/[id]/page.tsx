@@ -21,6 +21,12 @@ export default function EmpresaSeguridadDetalle() {
   const [exclusivo, setExclusivo] = useState(false);
   const [guardando, setGuardando] = useState(false);
 
+  // Edición del registro de la empresa.
+  const [editando, setEditando] = useState(false);
+  const [ed, setEd] = useState<any>({});
+  const [guardandoEmp, setGuardandoEmp] = useState(false);
+  const setE = (k: string, v: string) => setEd((d: any) => ({ ...d, [k]: v }));
+
   const cargar = useCallback(async () => {
     if (!id) return;
     const [{ data: e1, error: er }, asg, sts, gs] = await Promise.all([
@@ -69,6 +75,39 @@ export default function EmpresaSeguridadDetalle() {
     await cargar();
   }
 
+  function iniciarEd() {
+    setMsg(null);
+    setEd({
+      razon_social: emp.razon_social ?? "", rfc: emp.rfc ?? "", registro_autoridad: emp.registro_autoridad ?? "",
+      contacto_nombre: emp.contacto_nombre ?? "", contacto_tel: emp.contacto_tel ?? "", contacto_correo: emp.contacto_correo ?? "",
+      domicilio: emp.domicilio ?? "",
+      permiso_estatal: emp.permiso_estatal ?? "", permiso_estatal_vigencia: emp.permiso_estatal_vigencia ?? "",
+      permiso_federal: emp.permiso_federal ?? "", permiso_federal_vigencia: emp.permiso_federal_vigencia ?? "",
+      licencia_colectiva: emp.licencia_colectiva ?? "", licencia_colectiva_vigencia: emp.licencia_colectiva_vigencia ?? "",
+    });
+    setEditando(true);
+  }
+
+  async function guardarEmp() {
+    if (!ed.razon_social?.trim()) { setMsg("La razón social es obligatoria."); return; }
+    setGuardandoEmp(true); setMsg(null);
+    const t = (v: any) => (typeof v === "string" ? v.trim() : v) || null;
+    const { error: e1 } = await supabase.from("empresas_seguridad").update({
+      razon_social: ed.razon_social.trim(),
+      rfc: t(ed.rfc), registro_autoridad: t(ed.registro_autoridad),
+      contacto_nombre: t(ed.contacto_nombre), contacto_tel: t(ed.contacto_tel), contacto_correo: t(ed.contacto_correo),
+      domicilio: t(ed.domicilio),
+      permiso_estatal: t(ed.permiso_estatal), permiso_estatal_vigencia: ed.permiso_estatal_vigencia || null,
+      permiso_federal: t(ed.permiso_federal), permiso_federal_vigencia: ed.permiso_federal_vigencia || null,
+      licencia_colectiva: t(ed.licencia_colectiva), licencia_colectiva_vigencia: ed.licencia_colectiva_vigencia || null,
+      actualizado_en: new Date().toISOString(),
+    }).eq("id", id);
+    setGuardandoEmp(false);
+    if (e1) { setMsg(e1.message); return; }
+    setEditando(false);
+    await cargar();
+  }
+
   const nombre = (p: any) => `${p?.nombre ?? ""} ${p?.apellido_paterno ?? ""} ${p?.apellido_materno ?? ""}`.trim() || "—";
   const yaAsignados = new Set(asignados.map((a) => a.sitio?.id));
 
@@ -78,17 +117,65 @@ export default function EmpresaSeguridadDetalle() {
   return (
     <div style={{ padding: 16 }}>
       <VolverModulo href="/empresas-seguridad" label="Empresas de seguridad" />
-      <h2 style={{ marginBottom: 4 }}>
-        {emp.razon_social} <span style={{ fontWeight: 400, color: "#777", fontSize: 15 }}>{emp.folio}</span>
-      </h2>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 4 }}>
+        <h2 style={{ margin: 0 }}>
+          {emp.razon_social} <span style={{ fontWeight: 400, color: "#777", fontSize: 15 }}>{emp.folio}</span>
+        </h2>
+        {!editando && <button className="qbtn2" onClick={iniciarEd}>✎ Editar</button>}
+      </div>
 
-      <dl className="sc-kv" style={{ maxWidth: 560 }}>
-        <dt>RFC</dt><dd>{emp.rfc ?? "—"}</dd>
-        <dt>Registro autoridad</dt><dd>{emp.registro_autoridad ?? "—"}</dd>
-        <dt>Contacto</dt><dd>{emp.contacto_nombre ?? "—"}{emp.contacto_tel ? ` · ${emp.contacto_tel}` : ""}</dd>
-        <dt>Correo</dt><dd>{emp.contacto_correo ?? "—"}</dd>
-        <dt>Domicilio</dt><dd>{emp.domicilio ?? "—"}</dd>
-      </dl>
+      {!editando ? (
+        <dl className="sc-kv" style={{ maxWidth: 560 }}>
+          <dt>RFC</dt><dd>{emp.rfc ?? "—"}</dd>
+          <dt>Registro autoridad</dt><dd>{emp.registro_autoridad ?? "—"}</dd>
+          <dt>Contacto</dt><dd>{emp.contacto_nombre ?? "—"}{emp.contacto_tel ? ` · ${emp.contacto_tel}` : ""}</dd>
+          <dt>Correo</dt><dd>{emp.contacto_correo ?? "—"}</dd>
+          <dt>Domicilio</dt><dd>{emp.domicilio ?? "—"}</dd>
+          <dt>Permiso estatal</dt><dd>{emp.permiso_estatal ?? "—"}{emp.permiso_estatal_vigencia ? ` · vig. ${emp.permiso_estatal_vigencia}` : ""}</dd>
+          <dt>Permiso federal</dt><dd>{emp.permiso_federal ?? "—"}{emp.permiso_federal_vigencia ? ` · vig. ${emp.permiso_federal_vigencia}` : ""}</dd>
+          <dt>Lic. Part. Colectiva</dt><dd>{emp.licencia_colectiva ?? "—"}{emp.licencia_colectiva_vigencia ? ` · vig. ${emp.licencia_colectiva_vigencia}` : ""}</dd>
+        </dl>
+      ) : (
+        <div className="sc-nuevo" style={{ maxWidth: 680 }}>
+          <div className="form-fila">
+            <input placeholder="Razón social *" value={ed.razon_social} onChange={(e) => setE("razon_social", e.target.value)} style={{ minWidth: "28ch" }} />
+            <input placeholder="RFC" value={ed.rfc} onChange={(e) => setE("rfc", e.target.value)} />
+            <input placeholder="Registro ante autoridad" value={ed.registro_autoridad} onChange={(e) => setE("registro_autoridad", e.target.value)} />
+          </div>
+          <div className="form-fila">
+            <input placeholder="Contacto (nombre)" value={ed.contacto_nombre} onChange={(e) => setE("contacto_nombre", e.target.value)} />
+            <input placeholder="Teléfono" value={ed.contacto_tel} onChange={(e) => setE("contacto_tel", e.target.value.replace(/\D/g, "").slice(0, 10))} inputMode="numeric" maxLength={10} style={{ width: "16ch" }} />
+            <input placeholder="Correo" value={ed.contacto_correo} onChange={(e) => setE("contacto_correo", e.target.value)} type="email" />
+          </div>
+          <div className="form-fila">
+            <input placeholder="Domicilio" value={ed.domicilio} onChange={(e) => setE("domicilio", e.target.value)} style={{ minWidth: "40ch" }} />
+          </div>
+          <p className="dash-sub" style={{ margin: "10px 0 2px", fontWeight: 700 }}>Permisos y licencia (opcional)</p>
+          <div className="form-fila">
+            <input placeholder="Nº permiso de operación estatal" value={ed.permiso_estatal} onChange={(e) => setE("permiso_estatal", e.target.value)} style={{ minWidth: "26ch" }} />
+            <label className="dash-sub" style={{ display: "flex", flexDirection: "column", fontSize: 12 }}>Vigencia estatal
+              <input type="date" value={ed.permiso_estatal_vigencia ?? ""} onChange={(e) => setE("permiso_estatal_vigencia", e.target.value)} />
+            </label>
+          </div>
+          <div className="form-fila">
+            <input placeholder="Nº permiso de operación federal" value={ed.permiso_federal} onChange={(e) => setE("permiso_federal", e.target.value)} style={{ minWidth: "26ch" }} />
+            <label className="dash-sub" style={{ display: "flex", flexDirection: "column", fontSize: 12 }}>Vigencia federal
+              <input type="date" value={ed.permiso_federal_vigencia ?? ""} onChange={(e) => setE("permiso_federal_vigencia", e.target.value)} />
+            </label>
+          </div>
+          <div className="form-fila">
+            <input placeholder="Nº Licencia Particular Colectiva" value={ed.licencia_colectiva} onChange={(e) => setE("licencia_colectiva", e.target.value)} style={{ minWidth: "26ch" }} />
+            <label className="dash-sub" style={{ display: "flex", flexDirection: "column", fontSize: 12 }}>Vigencia licencia
+              <input type="date" value={ed.licencia_colectiva_vigencia ?? ""} onChange={(e) => setE("licencia_colectiva_vigencia", e.target.value)} />
+            </label>
+          </div>
+          <div className="form-fila" style={{ marginTop: 8 }}>
+            <button onClick={guardarEmp} disabled={guardandoEmp}>{guardandoEmp ? "Guardando…" : "Guardar cambios"}</button>
+            <button type="button" className="qbtn2" onClick={() => { setEditando(false); setMsg(null); }} disabled={guardandoEmp}>Cancelar</button>
+          </div>
+          {msg && <p style={{ color: "#b00020" }}>{msg}</p>}
+        </div>
+      )}
 
       {/* Sitios asignados */}
       <h3 style={{ marginTop: 22, marginBottom: 6 }}>Sitios que cubre ({asignados.length})</h3>

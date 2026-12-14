@@ -305,6 +305,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const topInfo =
     TITULOS_TOP[pathname] ??
     (pathname.startsWith("/cad/") ? { titulo: "Central de Despacho — Detalle de incidente" } : undefined) ??
+    (pathname.startsWith("/empresas-seguridad/") ? { titulo: "Empresa de seguridad externa", subtitulo: "Ficha de la empresa: datos regulatorios, sitios que cubre y guardias." } : undefined) ??
     (topPrefijo ? TITULOS_TOP[topPrefijo] : undefined);
   // Ítem activo = el href que es el PREFIJO MÁS LARGO de la ruta (así /rondines/sesiones
   // no marca también /rondines).
