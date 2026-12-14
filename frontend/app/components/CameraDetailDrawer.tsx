@@ -77,11 +77,31 @@ export default function CameraDetailDrawer({ camaraId, onClose, verMapaHref, acc
   async function crearIncidente() {
     if (!incTipo) { setMsg({ txt: "Selecciona el tipo de incidente.", ok: false }); return; }
     setBusy(true); setMsg(null);
-    const { data, error } = await supabase.rpc("rpc_camara_crear_incidente", { p_camara: camaraId, p_tipo: incTipo, p_prioridad: incPrio, p_descripcion: incDesc || null, p_snapshot_url: vista?.imagen_url ?? null });
+
+    // 1) Si la cámara entrega snapshot, se captura y PERSISTE como evidencia (la edge
+    //    function lo sube al bucket y crea el registro); así no depende de la URL externa.
+    let evidenciaId: string | null = null;
+    let snapshotPath: string | null = null;
+    let snapWarn = "";
+    if (cap.snapshot && vista?.imagen_url) {
+      const snap = await supabase.functions.invoke("camara_vista", {
+        body: { accion: "snapshot", camara_id: camaraId, imagen_url: vista.imagen_url, nota: "Evidencia inicial del incidente" },
+      });
+      const snapErr = (snap.data as any)?.error ?? snap.error?.message;
+      if (snapErr) { snapWarn = ` (no se pudo anexar el snapshot: ${snapErr})`; }
+      else { evidenciaId = (snap.data as any)?.evidencia_id ?? null; snapshotPath = (snap.data as any)?.path ?? null; }
+    }
+
+    // 2) Crear el incidente; si hubo snapshot, se liga como evidencia inicial (al incidente y a Evidencias).
+    const { data, error } = await supabase.rpc("rpc_camara_crear_incidente", {
+      p_camara: camaraId, p_tipo: incTipo, p_prioridad: incPrio, p_descripcion: incDesc || null,
+      p_snapshot_url: vista?.imagen_url ?? null, p_evidencia_id: evidenciaId, p_snapshot_path: snapshotPath,
+    });
     setBusy(false);
     if (error) { setMsg({ txt: error.message, ok: false }); return; }
     setIncAbierto(false); setIncTipo(""); setIncDesc("");
-    setMsg({ txt: `Incidente ${(data as any)?.folio ?? ""} creado.`, href: `/cad/${(data as any)?.llamada_id}`, ok: true });
+    const anexo = snapshotPath ? " · snapshot anexado como evidencia inicial" : "";
+    setMsg({ txt: `Incidente ${(data as any)?.folio ?? ""} creado${anexo}${snapWarn}.`, href: `/cad/${(data as any)?.llamada_id}`, ok: true });
   }
 
   async function ptz(cmd: string) {
