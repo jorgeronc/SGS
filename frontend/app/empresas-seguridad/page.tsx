@@ -90,6 +90,7 @@ export default function EmpresasSeguridadPage() {
       subtitulo="Catálogo de empresas externas. Sus guardias se asignan a sitios y entran al rol de turnos de esos sitios."
       tabla="empresas_seguridad"
       modulo="empresas_seguridad"
+      sinEncabezado
       select="id, folio, razon_social, rfc, registro_autoridad, contacto_nombre, contacto_tel, contacto_correo, domicilio, permiso_estatal, permiso_estatal_vigencia, permiso_federal, permiso_federal_vigencia, licencia_colectiva, licencia_colectiva_vigencia, estatus, creado_en"
       placeholderBuscar="Buscar razón social, RFC, contacto…"
       columnas={[

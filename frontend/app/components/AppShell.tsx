@@ -22,6 +22,7 @@ const TITULOS_TOP: Record<string, { titulo: string; subtitulo?: string }> = {
   "/citas-visitantes": { titulo: "Citas de visitantes", subtitulo: "Preregistro y control de visitas por sitio; el visitante se autoregistra por enlace." },
   "/personas": { titulo: "Registro maestro", subtitulo: "Ficha única de cada persona (empleado, guardia, visitante, proveedor); base de credenciales, accesos y vínculos." },
   "/directorio": { titulo: "Directorio de autoridades", subtitulo: "Servicios de emergencia contactables (Protección Civil, Bomberos, ambulancias, policía…) para despachar desde un incidente." },
+  "/empresas-seguridad": { titulo: "Empresas de seguridad (externas)", subtitulo: "Catálogo de empresas externas. Sus guardias se asignan a sitios y entran al rol de turnos de esos sitios." },
 };
 
 // Módulos que NO se pueden ocultar (para no dejar al usuario sin forma de volver a
