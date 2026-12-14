@@ -39,14 +39,11 @@ export default function VideovigilanciaConsolaPage() {
   const [busca, setBusca] = useState("");
   const [eventos, setEventos] = useState<Ev[]>([]);
   const [tab, setTab] = useState("En vivo");
-  const [ahora, setAhora] = useState<Date | null>(null);
   const [inspectorCam, setInspectorCam] = useState<Cam | null>(null);
   const [colapsados, setColapsados] = useState<Set<string>>(new Set());
   const marks = useRef<any[]>([]);
   const mlRef = useRef<any>(null);
   const mapRef = useRef<any>(null);
-
-  useEffect(() => { const t = setInterval(() => setAhora(new Date()), 1000); setAhora(new Date()); return () => clearInterval(t); }, []);
 
   useEffect(() => {
     supabase.from("camaras")
@@ -123,11 +120,7 @@ export default function VideovigilanciaConsolaPage() {
     <div style={{ height: "calc(100vh - 56px)", margin: -22, display: "flex", flexDirection: "column", overflow: "hidden", background: "var(--bg,#eef1f5)" }}>
       {/* Barra superior */}
       <div style={{ display: "flex", alignItems: "center", gap: 16, padding: "8px 16px", borderBottom: "1px solid var(--sc-card-line)", background: "var(--sc-content)", flex: "0 0 auto" }}>
-        <div>
-          <div style={{ fontWeight: 800, fontSize: 17 }}>Videovigilancia</div>
-          <div style={{ fontSize: 11.5, color: "var(--sc-text-soft)" }}>Monitoreo en tiempo real</div>
-        </div>
-        <div style={{ display: "flex", gap: 6, marginLeft: 10 }}>
+        <div style={{ display: "flex", gap: 6 }}>
           {TABS.map((t) => (
             t === "Mosaico"
               ? <Link key={t} href="/videovigilancia/muro" style={{ padding: "7px 14px", borderRadius: 9, fontSize: 13, fontWeight: 600, textDecoration: "none", color: "var(--sc-text-soft)", border: "1px solid var(--sc-card-line)" }}>Mosaico</Link>
@@ -136,10 +129,6 @@ export default function VideovigilanciaConsolaPage() {
         </div>
         <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 16 }}>
           <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, color: "#1f9d5c", fontWeight: 700 }}>● En línea</span>
-          <div style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
-            <div style={{ fontWeight: 800 }}>{ahora ? ahora.toLocaleTimeString() : "—"}</div>
-            <div style={{ fontSize: 11, color: "var(--sc-text-soft)" }}>{ahora ? ahora.toLocaleDateString("es-MX", { day: "2-digit", month: "short", year: "numeric" }) : ""}</div>
-          </div>
           <Link href="/videovigilancia/camaras" style={{ fontSize: 12.5, color: "var(--sc-btn,#f4a03f)", textDecoration: "none", fontWeight: 700 }}>⚙ Administrar</Link>
         </div>
       </div>

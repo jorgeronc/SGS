@@ -64,8 +64,9 @@ function NuevaEvidencia({ onCreado }: { onCreado: () => void }) {
 export default function EvidenciasPage() {
   return (
     <ListaMaestra
-      titulo="Bienes y Evidencias"
+      titulo="Evidencias"
       subtitulo="Inventario con cadena de custodia"
+      sinEncabezado
       tabla="evidencias"
       modulo="evidencias"
       select="id, folio, tipo, descripcion, cantidad, ubicacion_almacen, estado_evidencia, fotografias, datos_adicionales, estatus, creado_en"

@@ -104,6 +104,7 @@ export default function SitiosPage() {
     <ListaMaestra
       titulo="Sitios"
       subtitulo="Puestos de servicio (por cliente); ahí se asignan guardias y turnos"
+      sinEncabezado
       tabla="sitios"
       modulo="sitios"
       select="id, folio, cliente_id, nombre, tipo, estado, ciudad, direccion, referencia, latitud, longitud, radio_geofence_m, num_guardias, horario, estatus, creado_en, cliente:clientes(razon_social)"

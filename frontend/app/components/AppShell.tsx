@@ -23,6 +23,13 @@ const TITULOS_TOP: Record<string, { titulo: string; subtitulo?: string }> = {
   "/personas": { titulo: "Registro maestro", subtitulo: "Ficha única de cada persona (empleado, guardia, visitante, proveedor); base de credenciales, accesos y vínculos." },
   "/directorio": { titulo: "Directorio de autoridades", subtitulo: "Servicios de emergencia contactables (Protección Civil, Bomberos, ambulancias, policía…) para despachar desde un incidente." },
   "/empresas-seguridad": { titulo: "Empresas de seguridad (externas)", subtitulo: "Catálogo de empresas externas. Sus guardias se asignan a sitios y entran al rol de turnos de esos sitios." },
+  "/mapa-operacional": { titulo: "Mapa Operativo" },
+  "/videovigilancia": { titulo: "Videovigilancia", subtitulo: "Monitoreo en tiempo real." },
+  "/chat": { titulo: "Chats", subtitulo: "Comunicación por canales." },
+  "/sitios": { titulo: "Sitios", subtitulo: "Puestos de servicio (por cliente); ahí se asignan guardias y turnos." },
+  "/puntos-control": { titulo: "Puntos de control", subtitulo: "Checkpoints por sitio; el guardia escanea su código en cada ronda." },
+  "/rondines/programados": { titulo: "Programar rondín", subtitulo: "Fija la hora de inicio de las sesiones de rondín por sitio." },
+  "/evidencias": { titulo: "Evidencias", subtitulo: "Inventario con cadena de custodia." },
 };
 
 // Módulos que NO se pueden ocultar (para no dejar al usuario sin forma de volver a

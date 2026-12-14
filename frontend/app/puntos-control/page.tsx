@@ -224,6 +224,7 @@ export default function PuntosControlPage() {
     <ListaMaestra
       titulo="Puntos de control"
       subtitulo="Checkpoints por sitio; el guardia escanea su código en cada ronda"
+      sinEncabezado
       tabla="puntos_control"
       modulo="puntos_control"
       orderBy="orden"

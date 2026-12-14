@@ -82,7 +82,6 @@ export default function ProgramarRondinPage() {
 
   return (
     <main className="contenedor">
-      <h2 style={{ marginBottom: 4 }}>Programar rondín</h2>
       <p className="dash-sub" style={{ marginTop: 0 }}>
         Fija la hora a la que debe iniciar la sesión de rondín. El guardia la inicia poniendo su estatus
         «En rondín»; si no lo hace, inicia sola 15 min después de la hora.
