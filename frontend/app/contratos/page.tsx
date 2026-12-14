@@ -78,6 +78,7 @@ export default function ContratosPage() {
     <ListaMaestra
       titulo="Contratos"
       subtitulo="Contrato → Servicios → Operación → SLA. El contrato determina qué operación debe existir para cada cliente."
+      sinEncabezado
       tabla="contratos"
       modulo="contratos"
       select="id, folio, nombre, numero, fecha_inicio, fecha_fin, estado, estatus, creado_en, cliente:clientes(razon_social), contrato_servicios(sitio_id, estado, estatus)"

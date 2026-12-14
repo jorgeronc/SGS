@@ -296,8 +296,7 @@ export default function Panel({ correo }: { correo?: string | null }) {
     <div className="contenedor">
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <div>
-          <h1 className="dash-h1">Panel de operación</h1>
-          <p className="dash-sub">Haz clic en cualquier tarjeta para abrir su módulo o registro.</p>
+          <p className="dash-sub" style={{ marginTop: 0 }}>Haz clic en cualquier tarjeta para abrir su módulo o registro.</p>
         </div>
         <button
           onClick={() => cargar()}

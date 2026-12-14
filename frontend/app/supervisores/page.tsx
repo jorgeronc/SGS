@@ -33,8 +33,7 @@ export default function SupervisoresPage() {
     <main className="contenedor">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 10 }}>
         <div>
-          <h2 style={{ margin: 0 }}>Supervisores</h2>
-          <p className="dash-sub">Desempeño por supervisor: sitios visitados, brechas de relevo y cumplimiento de rondines.</p>
+          <p className="dash-sub" style={{ marginTop: 0 }}>Desempeño por supervisor: sitios visitados, brechas de relevo y cumplimiento de rondines.</p>
         </div>
         <label className="dash-sub" style={{ display: "flex", flexDirection: "column" }}>Fecha
           <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />

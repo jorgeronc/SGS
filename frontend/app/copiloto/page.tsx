@@ -10,8 +10,7 @@ export default function CopilotoPage() {
   return (
     <div className="contenedor">
       <div className="sc-exp-head">
-        <h2>🔎 Copiloto IA de Investigación</h2>
-        <p className="dash-sub" style={{ margin: "4px 0 0" }}>
+        <p className="dash-sub" style={{ margin: "0" }}>
           Consulta transversal sobre todos los expedientes del sistema. Cada respuesta cita el folio de sus fuentes y se abstiene si no hay evidencia suficiente.
         </p>
       </div>

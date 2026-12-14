@@ -92,6 +92,7 @@ export default function PatrullasPage() {
     <ListaMaestra
       titulo="Patrullas"
       sinToggleCancelados
+      sinEncabezado
       subtitulo="Flota de unidades (autos, motos, bicicletas) con estatus operativo"
       tabla="patrullas"
       modulo="patrullas"

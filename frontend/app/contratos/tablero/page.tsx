@@ -67,8 +67,7 @@ export default function ContratosTableroPage() {
     <main className="contenedor">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 10 }}>
         <div>
-          <h2 style={{ margin: 0 }}>Tablero de contratos</h2>
-          <p className="dash-sub">Vigencia, vencimientos y cumplimiento (SLA del mes) por contrato. <Link href="/contratos" style={{ color: "var(--sc-btn,#f4a03f)" }}>Ir a Contratos →</Link></p>
+          <p className="dash-sub" style={{ marginTop: 0 }}>Vigencia, vencimientos y cumplimiento (SLA del mes) por contrato. <Link href="/contratos" style={{ color: "var(--sc-btn,#f4a03f)" }}>Ir a Contratos →</Link></p>
         </div>
         <label className="dash-sub" style={{ display: "flex", flexDirection: "column" }}>Mes (SLA)
           <input type="month" value={mes} onChange={(e) => setMes(e.target.value)} />

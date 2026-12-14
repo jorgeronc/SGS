@@ -43,6 +43,14 @@ const TITULOS_TOP: Record<string, { titulo: string; subtitulo?: string }> = {
   "/logistica/activos": { titulo: "Activos de transporte", subtitulo: "Tractos, camiones, locomotoras y unidades de seguridad." },
   "/logistica/unidades-carga": { titulo: "Unidades de carga", subtitulo: "Remolques, cajas, contenedores, vagones, tolvas…" },
   "/logistica/sellos": { titulo: "Sellos", subtitulo: "Alta y estado de sellos; las validaciones se hacen en campo." },
+  "/": { titulo: "Panel operativo", subtitulo: "Haz clic en cualquier tarjeta para abrir su módulo o registro." },
+  "/copiloto": { titulo: "Copiloto IA", subtitulo: "Consulta transversal sobre todos los expedientes; cada respuesta cita el folio de sus fuentes." },
+  "/cumplimiento": { titulo: "Cumplimiento SLA", subtitulo: "Tablero directivo del índice de cumplimiento y las metas de servicio del periodo." },
+  "/contratos/tablero": { titulo: "Tablero de contratos", subtitulo: "Vigencia, vencimientos y cumplimiento (SLA del mes) por contrato." },
+  "/contratos": { titulo: "Contratos", subtitulo: "Contrato → Servicios → Operación → SLA. El contrato determina qué operación debe existir para cada cliente." },
+  "/supervisores": { titulo: "Supervisores", subtitulo: "Desempeño por supervisor: sitios visitados, brechas de relevo y cumplimiento de rondines." },
+  "/personal": { titulo: "Guardias", subtitulo: "Guardias de seguridad (ligado a Personas)." },
+  "/patrullas": { titulo: "Unidades", subtitulo: "Flota de unidades (autos, motos, bicicletas) con estatus operativo." },
 };
 
 // Módulos que NO se pueden ocultar (para no dejar al usuario sin forma de volver a

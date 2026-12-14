@@ -53,8 +53,7 @@ export default function CumplimientoPage() {
     <main className="contenedor">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 10 }}>
         <div>
-          <h2 style={{ margin: 0 }}>Cumplimiento SLA</h2>
-          <p className="dash-sub">Tablero directivo del índice de cumplimiento y las metas de servicio del periodo.</p>
+          <p className="dash-sub" style={{ marginTop: 0 }}>Tablero directivo del índice de cumplimiento y las metas de servicio del periodo.</p>
         </div>
         <label className="dash-sub" style={{ display: "flex", flexDirection: "column" }}>Mes
           <input type="month" value={mes} onChange={(e) => setMes(e.target.value)} />

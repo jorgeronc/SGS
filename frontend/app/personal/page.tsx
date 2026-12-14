@@ -189,6 +189,7 @@ export default function GuardiasPage() {
     <ListaMaestra
       titulo="Guardias"
       subtitulo="Guardias de seguridad (ligado a Personas)"
+      sinEncabezado
       tabla="personal"
       modulo="personal"
       select="id, numero_placa, categoria, telefono, registro_autoridad, registro_vigencia, control_confianza, control_confianza_vigencia, porta_arma, licencia_colectiva, contacto_emergencia_nombre, contacto_emergencia_tel, estado_laboral, tipo_contratacion, empresa_seguridad_id, estatus, creado_en, persona:personas(nombre, apellido_paterno, apellido_materno, fotografias), empresa:empresas_seguridad(razon_social)"
