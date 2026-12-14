@@ -77,7 +77,6 @@ export const GRUPOS: { grupo: string; items: { href: string; label: string; ico:
       { href: "/chat", label: "Chats", ico: "💬" },
       { href: "/directorio", label: "Directorio de autoridades", ico: "📇" },
       { href: "/evidencias", label: "Evidencias", ico: "📎" },
-      { href: "/alertas", label: "Alerta general", ico: "🚨" },
     ],
   },
   {
