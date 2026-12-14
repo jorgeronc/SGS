@@ -36,6 +36,7 @@ export default function SellosPage() {
     <ListaMaestra
       titulo="Sellos de seguridad"
       subtitulo="Alta y estado de sellos; las validaciones se hacen en campo"
+      sinEncabezado
       tabla="sellos"
       modulo="sellos"
       select="id, folio, codigo_sello, tipo_sello, estado, unidad:unidades_carga(identificador), estatus, creado_en"

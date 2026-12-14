@@ -38,6 +38,11 @@ const TITULOS_TOP: Record<string, { titulo: string; subtitulo?: string }> = {
   "/citas": { titulo: "Citas CEDIS", subtitulo: "Agenda logística de CEDIS: camiones, operación y andén." },
   "/transportistas": { titulo: "Proveedores", subtitulo: "Empresas de transporte que operan citas y accesos de vehículos." },
   "/zonas": { titulo: "Zonas de control", subtitulo: "Zonas internas de cada sitio y quién puede entrar, con horario y vigencia." },
+  "/logistica/inspecciones": { titulo: "Inspecciones", subtitulo: "Inspecciones de seguridad (checklist). Se registran en campo desde el móvil." },
+  "/logistica/movimientos": { titulo: "Transportación", subtitulo: "Seguridad Logística — movimientos de carga (carretero / ferroviario / intermodal)." },
+  "/logistica/activos": { titulo: "Activos de transporte", subtitulo: "Tractos, camiones, locomotoras y unidades de seguridad." },
+  "/logistica/unidades-carga": { titulo: "Unidades de carga", subtitulo: "Remolques, cajas, contenedores, vagones, tolvas…" },
+  "/logistica/sellos": { titulo: "Sellos", subtitulo: "Alta y estado de sellos; las validaciones se hacen en campo." },
 };
 
 // Módulos que NO se pueden ocultar (para no dejar al usuario sin forma de volver a

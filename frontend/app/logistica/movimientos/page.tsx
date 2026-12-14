@@ -66,6 +66,7 @@ export default function MovimientosPage() {
     <ListaMaestra
       titulo="Movimientos"
       subtitulo="Seguridad Logística — movimientos de carga (carretero / ferroviario / intermodal)"
+      sinEncabezado
       tabla="movimientos"
       modulo="movimientos"
       select="id, folio, tipo_movimiento, estado, nivel_riesgo, referencia_externa, programado_inicio, sitio_origen_id, sitio_destino_id, transporte_activo_id, origen:sitios!sitio_origen_id(nombre), destino:sitios!sitio_destino_id(nombre), activo:transporte_activos(identificador, placas, tipo_activo), estatus, creado_en"

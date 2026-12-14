@@ -49,6 +49,7 @@ export default function ActivosPage() {
     <ListaMaestra
       titulo="Activos de transporte"
       subtitulo="Tractos, camiones, locomotoras y unidades de seguridad"
+      sinEncabezado
       tabla="transporte_activos"
       modulo="transporte_activos"
       select="id, folio, tipo_activo, identificador, placas, economico, estado_activo, gps_device_id, empresa_id, empresa:transportistas(razon_social), estatus, creado_en"

@@ -10,6 +10,7 @@ export default function InspeccionesPage() {
     <ListaMaestra
       titulo="Inspecciones"
       subtitulo="Inspecciones de seguridad (checklist). Se registran en campo desde el móvil."
+      sinEncabezado
       tabla="inspecciones"
       modulo="inspecciones"
       orderBy="creado_en"

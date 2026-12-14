@@ -40,6 +40,7 @@ export default function UnidadesCargaPage() {
     <ListaMaestra
       titulo="Unidades de carga"
       subtitulo="Remolques, cajas, contenedores, vagones, tolvas…"
+      sinEncabezado
       tabla="unidades_carga"
       modulo="unidades_carga"
       select="id, folio, tipo_unidad, identificador, estado_unidad, empresa_id, empresa:transportistas(razon_social), estatus, creado_en"
