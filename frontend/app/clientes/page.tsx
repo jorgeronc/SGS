@@ -65,6 +65,7 @@ export default function ClientesPage() {
     <ListaMaestra
       titulo="Clientes"
       subtitulo="Empresas / personas que contratan el servicio de seguridad"
+      sinEncabezado
       tabla="clientes"
       modulo="clientes"
       select="id, folio, razon_social, rfc, contacto_nombre, contacto_tel, contacto_correo, domicilio, contrato_numero, contrato_vigencia, estatus, creado_en"

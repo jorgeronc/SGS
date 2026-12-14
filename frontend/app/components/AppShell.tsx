@@ -51,6 +51,13 @@ const TITULOS_TOP: Record<string, { titulo: string; subtitulo?: string }> = {
   "/supervisores": { titulo: "Supervisores", subtitulo: "Desempeño por supervisor: sitios visitados, brechas de relevo y cumplimiento de rondines." },
   "/personal": { titulo: "Guardias", subtitulo: "Guardias de seguridad (ligado a Personas)." },
   "/patrullas": { titulo: "Unidades", subtitulo: "Flota de unidades (autos, motos, bicicletas) con estatus operativo." },
+  "/clientes": { titulo: "Clientes", subtitulo: "Empresas / personas que contratan el servicio de seguridad." },
+  "/sla": { titulo: "Metas de SLA", subtitulo: "Catálogo de metas: elige cuáles aplican por cliente y su valor. Alimentan el Índice de Seguridad y el reporte mensual." },
+  "/armamento": { titulo: "Armamento", subtitulo: "Armas cortas, largas y equipo menos letal." },
+  "/comunicacion": { titulo: "Comunicación", subtitulo: "Radios, celulares y equipo de enlace." },
+  "/bodycams": { titulo: "Smartphones", subtitulo: "Cámaras corporales / smartphones asignados a elementos." },
+  "/otros": { titulo: "Otros equipos", subtitulo: "Drones, robots y equipo especial." },
+  "/bitacora": { titulo: "Auditoría", subtitulo: "Registro inmutable de todas las acciones del sistema. Solo visible para supervisor/administrador." },
 };
 
 // Módulos que NO se pueden ocultar (para no dejar al usuario sin forma de volver a

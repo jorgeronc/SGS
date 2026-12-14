@@ -65,8 +65,7 @@ export default function SlaPage() {
     <main className="contenedor">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
         <div>
-          <h2 style={{ margin: 0 }}>Metas de SLA</h2>
-          <p className="dash-sub">Catálogo de metas: elige cuáles aplican por cliente y su valor. Alimentan el Índice de Seguridad y el reporte mensual.</p>
+          <p className="dash-sub" style={{ marginTop: 0 }}>Catálogo de metas: elige cuáles aplican por cliente y su valor. Alimentan el Índice de Seguridad y el reporte mensual.</p>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           <Link href="/reporte-sla" className="qbtn2">📄 Reporte mensual →</Link>

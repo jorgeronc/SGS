@@ -137,8 +137,7 @@ export default function BitacoraPage() {
 
   return (
     <main className="contenedor">
-      <h2>Bitácora de auditoría</h2>
-      <p style={{ fontSize: 13, color: "#555" }}>
+      <p style={{ fontSize: 13, color: "#555", marginTop: 0 }}>
         Registro inmutable de todas las acciones del sistema (altas, cambios, cancelaciones y
         consultas). Solo visible para supervisor/administrador.
       </p>

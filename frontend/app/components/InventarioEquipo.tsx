@@ -119,6 +119,7 @@ export default function InventarioEquipo({ cfg }: { cfg: InventarioConfig }) {
     <ListaMaestra
       titulo={cfg.titulo}
       subtitulo={cfg.subtitulo}
+      sinEncabezado
       tabla={cfg.tabla}
       modulo={cfg.modulo}
       orderBy="creado_en"
