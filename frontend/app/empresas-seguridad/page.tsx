@@ -60,21 +60,27 @@ function NuevaEmpresa({ onCreado }: { onCreado: () => void }) {
       </div>
       <p className="dash-sub" style={{ margin: "10px 0 2px", fontWeight: 700 }}>Permisos y licencia (opcional)</p>
       <div className="form-fila">
-        <input placeholder="Nº permiso de operación estatal" value={f.permiso_estatal} onChange={(e) => set("permiso_estatal", e.target.value)} style={{ minWidth: "26ch" }} />
+        <label className="dash-sub" style={{ display: "flex", flexDirection: "column", fontSize: 12 }}>Nº permiso de operación estatal
+          <input value={f.permiso_estatal} onChange={(e) => set("permiso_estatal", e.target.value)} style={{ width: "24ch" }} />
+        </label>
         <label className="dash-sub" style={{ display: "flex", flexDirection: "column", fontSize: 12 }}>Vigencia estatal
-          <input type="date" value={f.permiso_estatal_vigencia} onChange={(e) => set("permiso_estatal_vigencia", e.target.value)} />
+          <input type="date" value={f.permiso_estatal_vigencia} onChange={(e) => set("permiso_estatal_vigencia", e.target.value)} style={{ width: "18ch" }} />
         </label>
       </div>
       <div className="form-fila">
-        <input placeholder="Nº permiso de operación federal" value={f.permiso_federal} onChange={(e) => set("permiso_federal", e.target.value)} style={{ minWidth: "26ch" }} />
+        <label className="dash-sub" style={{ display: "flex", flexDirection: "column", fontSize: 12 }}>Nº permiso de operación federal
+          <input value={f.permiso_federal} onChange={(e) => set("permiso_federal", e.target.value)} style={{ width: "24ch" }} />
+        </label>
         <label className="dash-sub" style={{ display: "flex", flexDirection: "column", fontSize: 12 }}>Vigencia federal
-          <input type="date" value={f.permiso_federal_vigencia} onChange={(e) => set("permiso_federal_vigencia", e.target.value)} />
+          <input type="date" value={f.permiso_federal_vigencia} onChange={(e) => set("permiso_federal_vigencia", e.target.value)} style={{ width: "18ch" }} />
         </label>
       </div>
-      <div className="form-fila">
-        <input placeholder="Nº Licencia Particular Colectiva" value={f.licencia_colectiva} onChange={(e) => set("licencia_colectiva", e.target.value)} style={{ minWidth: "26ch" }} />
+      <div className="form-fila" style={{ alignItems: "flex-end" }}>
+        <label className="dash-sub" style={{ display: "flex", flexDirection: "column", fontSize: 12 }}>Nº Licencia Particular Colectiva
+          <input value={f.licencia_colectiva} onChange={(e) => set("licencia_colectiva", e.target.value)} style={{ width: "24ch" }} />
+        </label>
         <label className="dash-sub" style={{ display: "flex", flexDirection: "column", fontSize: 12 }}>Vigencia licencia
-          <input type="date" value={f.licencia_colectiva_vigencia} onChange={(e) => set("licencia_colectiva_vigencia", e.target.value)} />
+          <input type="date" value={f.licencia_colectiva_vigencia} onChange={(e) => set("licencia_colectiva_vigencia", e.target.value)} style={{ width: "18ch" }} />
         </label>
         <button type="submit" disabled={creando}>{creando ? "Creando…" : "Agregar empresa"}</button>
       </div>
