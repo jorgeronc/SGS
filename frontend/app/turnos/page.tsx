@@ -86,8 +86,7 @@ export default function TurnosPage() {
 
   return (
     <main className="contenedor">
-      <h2>Rol de turnos</h2>
-      <p style={{ fontSize: 13, color: "#555" }}>Crea el turno con su supervisor; luego ábrelo para agregar los guardias y actívalo.</p>
+      <p style={{ fontSize: 13, color: "#555", marginTop: 0 }}>Crea el turno con su supervisor; luego ábrelo para agregar los guardias y actívalo.</p>
 
       <form onSubmit={crear}>
         <div className="dash-eyebrow">Nuevo turno</div>

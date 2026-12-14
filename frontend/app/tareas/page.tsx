@@ -286,6 +286,7 @@ export default function TareasPage() {
     <ListaMaestra
       titulo="Tareas"
       subtitulo="Tareas para los guardias: revisar áreas, verificar reportes, apoyos y novedades"
+      sinEncabezado
       tabla="tareas"
       modulo="tareas"
       orderBy="folio"

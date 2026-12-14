@@ -164,6 +164,7 @@ export default function AccesosPage() {
     <ListaMaestra
       titulo="Accesos"
       subtitulo="Bitácora de entradas y salidas de personas por caseta"
+      sinEncabezado
       tabla="accesos"
       modulo="accesos"
       orderBy="fecha_evento"

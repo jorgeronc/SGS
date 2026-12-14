@@ -77,8 +77,7 @@ export default function ZonasPage() {
 
   return (
     <main className="contenedor">
-      <h2>Zonas internas</h2>
-      <p className="dash-sub">Define las zonas de cada sitio y quién puede entrar, con horario y vigencia.</p>
+      <p className="dash-sub" style={{ marginTop: 0 }}>Define las zonas de cada sitio y quién puede entrar, con horario y vigencia.</p>
 
       <div className="form-fila" style={{ marginBottom: 12 }}>
         <select value={sitioId} onChange={(e) => setSitioId(e.target.value)} style={{ maxWidth: 340 }}>

@@ -47,6 +47,7 @@ export default function TransportistasPage() {
     <ListaMaestra
       titulo="Transportistas"
       subtitulo="Empresas de transporte que operan citas y accesos de vehículos"
+      sinEncabezado
       tabla="transportistas"
       modulo="transportistas"
       orderBy="razon_social"

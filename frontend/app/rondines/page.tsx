@@ -71,6 +71,7 @@ export default function RondinesPage() {
     <ListaMaestra
       titulo="Rondines"
       subtitulo="Pasos de los guardias por los puntos de control (guard tour)"
+      sinEncabezado
       tabla="rondines"
       modulo="rondines"
       orderBy="fecha_hora"

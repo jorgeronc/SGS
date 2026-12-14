@@ -30,6 +30,14 @@ const TITULOS_TOP: Record<string, { titulo: string; subtitulo?: string }> = {
   "/puntos-control": { titulo: "Puntos de control", subtitulo: "Checkpoints por sitio; el guardia escanea su código en cada ronda." },
   "/rondines/programados": { titulo: "Programar rondín", subtitulo: "Fija la hora de inicio de las sesiones de rondín por sitio." },
   "/evidencias": { titulo: "Evidencias", subtitulo: "Inventario con cadena de custodia." },
+  "/tareas": { titulo: "Tareas", subtitulo: "Tareas para los guardias: revisar áreas, verificar reportes, apoyos y novedades." },
+  "/rondines": { titulo: "Bitácora de seguridad", subtitulo: "Pasos de los guardias por los puntos de control (guard tour)." },
+  "/supervision": { titulo: "Supervisión de rondines", subtitulo: "En vivo, sesiones y recorrido por supervisor." },
+  "/turnos": { titulo: "Rol de turnos", subtitulo: "Crea el turno con su supervisor; luego ábrelo para agregar los guardias y actívalo." },
+  "/accesos": { titulo: "Bitácora de accesos", subtitulo: "Bitácora de entradas y salidas de personas por caseta." },
+  "/citas": { titulo: "Citas CEDIS", subtitulo: "Agenda logística de CEDIS: camiones, operación y andén." },
+  "/transportistas": { titulo: "Proveedores", subtitulo: "Empresas de transporte que operan citas y accesos de vehículos." },
+  "/zonas": { titulo: "Zonas de control", subtitulo: "Zonas internas de cada sitio y quién puede entrar, con horario y vigencia." },
 };
 
 // Módulos que NO se pueden ocultar (para no dejar al usuario sin forma de volver a

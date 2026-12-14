@@ -97,6 +97,7 @@ export default function CitasPage() {
     <ListaMaestra
       titulo="Citas"
       subtitulo="Agenda logística de CEDIS: camiones, operación y andén"
+      sinEncabezado
       tabla="citas"
       modulo="citas"
       orderBy="programada_en"

@@ -359,7 +359,6 @@ export default function SupervisionPage() {
   return (
     <>
       <div style={{ padding: "14px 22px 0" }}>
-        <h2 style={{ margin: "0 0 8px" }}>Supervisión de rondines</h2>
         <div className="sc-tabs">
           <button className={`sc-tab${tab === "envivo" ? " on" : ""}`} onClick={() => setTab("envivo")}>🛰 En vivo</button>
           <button className={`sc-tab${tab === "sesiones" ? " on" : ""}`} onClick={() => setTab("sesiones")}>🧭 Sesiones</button>
