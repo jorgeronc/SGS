@@ -6,7 +6,6 @@ import AcercaDe from "../AcercaDe";
 export default function VersionPage() {
   return (
     <main className="contenedor">
-      <h2>Versión del sistema</h2>
       <AcercaDe />
     </main>
   );

@@ -46,7 +46,6 @@ export default function ReporteOperativoPage() {
         <a href={imprimirHref} target="_blank" rel="noopener noreferrer" style={{ marginLeft: "auto", padding: "8px 14px", borderRadius: 9, border: "1px solid var(--sc-btn,#f4a03f)", color: "var(--sc-btn,#f4a03f)", cursor: "pointer", fontSize: 13, fontWeight: 700, textDecoration: "none" }}>🖨 Imprimir / PDF</a>
       </div>
 
-      <h2 style={{ margin: "0 0 2px" }}>Reporte de operación</h2>
       <ReporteOperativoContenido desde={desde} hasta={hasta} />
     </div>
   );

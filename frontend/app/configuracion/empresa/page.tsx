@@ -6,7 +6,6 @@ import ParametrosPanel from "../ParametrosPanel";
 export default function MiEmpresaPage() {
   return (
     <main className="contenedor">
-      <h2>Mi empresa</h2>
       <ParametrosPanel seccion="empresa" />
     </main>
   );

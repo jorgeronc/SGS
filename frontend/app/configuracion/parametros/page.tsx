@@ -8,7 +8,6 @@ import PersonalizarMenu from "../../components/PersonalizarMenu";
 export default function ParametrosPage() {
   return (
     <main className="contenedor">
-      <h2>Parámetros</h2>
       <ParametrosPanel seccion="gps" />
       <h3 style={{ marginTop: 24 }}>Personalizar menú lateral</h3>
       <PersonalizarMenu />

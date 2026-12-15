@@ -58,6 +58,13 @@ const TITULOS_TOP: Record<string, { titulo: string; subtitulo?: string }> = {
   "/bodycams": { titulo: "Smartphones", subtitulo: "Cámaras corporales / smartphones asignados a elementos." },
   "/otros": { titulo: "Otros equipos", subtitulo: "Drones, robots y equipo especial." },
   "/bitacora": { titulo: "Auditoría", subtitulo: "Registro inmutable de todas las acciones del sistema. Solo visible para supervisor/administrador." },
+  "/reporte-operativo": { titulo: "Reporte de operación", subtitulo: "Resumen operativo por periodo; listo para imprimir / PDF." },
+  "/reporte-horas": { titulo: "Horas trabajadas", subtitulo: "Horas normales y extra por guardia y periodo. Listo para entregar al cliente." },
+  "/reporte-sla": { titulo: "Reporte mensual", subtitulo: "Índice de seguridad y SLA del periodo, listo para entregar al cliente." },
+  "/admin": { titulo: "Gestión del sistema", subtitulo: "Usuarios, roles y administración del sistema." },
+  "/configuracion/parametros": { titulo: "Parámetros", subtitulo: "Ajustes del sistema y personalización del menú." },
+  "/configuracion/empresa": { titulo: "Mi empresa", subtitulo: "Datos de la corporación / empresa." },
+  "/configuracion/version": { titulo: "Versión del sistema", subtitulo: "Información de la versión instalada." },
 };
 
 // Módulos que NO se pueden ocultar (para no dejar al usuario sin forma de volver a

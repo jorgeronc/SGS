@@ -62,8 +62,7 @@ export default function ReporteHorasPage() {
     <main className="contenedor">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 10 }}>
         <div>
-          <h2 style={{ margin: 0 }}>Horas trabajadas (normales y extra)</h2>
-          <p className="dash-sub">Por guardia y periodo. Con “Todos los clientes” se agrupa por cliente con desglose por guardia. Listo para entregar al cliente.</p>
+          <p className="dash-sub" style={{ marginTop: 0 }}>Por guardia y periodo. Con “Todos los clientes” se agrupa por cliente con desglose por guardia. Listo para entregar al cliente.</p>
         </div>
         <button className="qbtn2 primary" onClick={exportarCSV} disabled={!rep || rep.grupos.length === 0}>⬇️ Exportar CSV / Excel</button>
       </div>

@@ -69,8 +69,7 @@ export default function ReporteSlaPage() {
     <main className="contenedor">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 10 }}>
         <div>
-          <h2 style={{ margin: 0 }}>Reporte mensual de cumplimiento</h2>
-          <p className="dash-sub">Índice de seguridad y SLA del periodo, listo para entregar al cliente.</p>
+          <p className="dash-sub" style={{ marginTop: 0 }}>Índice de seguridad y SLA del periodo, listo para entregar al cliente.</p>
         </div>
         <a href={`/reporte-sla/imprimir?${clienteId ? `cliente=${clienteId}&` : ""}${contratoId ? `contrato=${contratoId}&` : ""}${sitioId ? `sitio=${sitioId}&` : ""}mes=${mes}`} target="_blank" rel="noopener noreferrer" className="qbtn2">🖨️ Imprimir / PDF ↗</a>
       </div>
