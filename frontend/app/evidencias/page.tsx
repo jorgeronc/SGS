@@ -77,7 +77,14 @@ export default function EvidenciasPage() {
         { header: "Tipo", celda: (r) => r.tipo ?? "—" },
         { header: "Origen", celda: celdaOrigen },
         { header: "Descripción", celda: (r) => r.descripcion ?? "—" },
-        { header: "Estado", celda: (r) => r.estado_evidencia },
+        { header: "Estado", celda: (r) => (
+          <>
+            {r.estado_evidencia}
+            {r.datos_adicionales?.diferido && (
+              <span title="Capturada fuera de línea y sincronizada al reconectar" style={{ color: "#8a6d00", fontWeight: 700, marginLeft: 6 }}>⏱ fuera de línea</span>
+            )}
+          </>
+        ) },
         { header: "Estatus", celda: (r) => <span className={r.estatus === "activo" ? "badge-activo" : "badge-cancelado"}>{r.estatus}</span> },
       ]}
       textoBusqueda={(r) => `${r.folio ?? ""} ${r.tipo ?? ""} ${r.descripcion ?? ""}`}

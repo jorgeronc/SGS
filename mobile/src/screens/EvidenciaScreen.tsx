@@ -24,9 +24,8 @@ import {
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
 } from "expo-audio";
-import * as FileSystem from "expo-file-system/legacy";
-import { decode } from "base64-arraybuffer";
-import { supabase, BUCKET_FOTOS } from "../lib/supabase";
+import { supabase } from "../lib/supabase";
+import { guardarEvidencia } from "../lib/colaEvidencias";
 import BodycamBoton from "../components/BodycamBoton";
 import { T, UI } from "../theme";
 
@@ -46,16 +45,6 @@ const ICONO: Record<Kind, keyof typeof Ionicons.glyphMap> = {
   audio: "musical-notes",
   documento: "document-text",
 };
-
-function extDe(nombre: string, mime: string): string {
-  const m = nombre.match(/\.([a-z0-9]+)$/i);
-  if (m) return m[1].toLowerCase();
-  if (mime.includes("png")) return "png";
-  if (mime.includes("mp4")) return "mp4";
-  if (mime.includes("m4a") || mime.includes("mpeg")) return "m4a";
-  if (mime.includes("pdf")) return "pdf";
-  return "jpg";
-}
 
 export default function EvidenciaScreen() {
   const nav = useNavigation<any>();
@@ -131,78 +120,46 @@ export default function EvidenciaScreen() {
     recorder.record();
   }
 
-  async function subirMedio(m: Medio, evidenciaId: string): Promise<string | null> {
-    const base64 = await FileSystem.readAsStringAsync(m.uri, { encoding: FileSystem.EncodingType.Base64 });
-    const path = `evidencias/${evidenciaId}/${Date.now()}_${m.id}.${extDe(m.nombre, m.mime)}`;
-    const { error } = await supabase.storage.from(BUCKET_FOTOS).upload(path, decode(base64), { contentType: m.mime });
-    return error ? null : path;
-  }
-
   async function enviar() {
     if (!tipo && !descripcion.trim()) {
       return Alert.alert("Falta información", "Indica el tipo o la descripción de la evidencia.");
     }
     if (recState.isRecording) return Alert.alert("Audio", "Detén la grabación antes de enviar.");
     setEnviando(true);
+    setSubiendo(medios.length > 0);
     try {
-      const { data: u } = await supabase.auth.getUser();
-      const correo = u.user?.email ?? null;
+      // getSession lee la sesión local (funciona sin señal); getUser llamaría a
+      // la red y fallaría offline.
+      const { data: s } = await supabase.auth.getSession();
+      const correo = s.session?.user?.email ?? null;
 
-      const { data: ev, error } = await supabase
-        .from("evidencias")
-        .insert({
-          tipo: tipo || null,
-          descripcion: descripcion.trim() || null,
-          estado_evidencia: "recolectada",
-          fecha_recoleccion: new Date().toISOString(),
-          datos_adicionales: { gps: lat != null && lng != null ? { lat, lng } : null, origen: "app_movil" },
-        })
-        .select("id, folio")
-        .single();
-      if (error) throw error;
-
-      // Sube los medios: imágenes → fotografias; el resto → datos_adicionales.archivos.
-      if (medios.length) {
-        setSubiendo(true);
-        const fotos: string[] = [];
-        const archivos: { path: string; tipo: Kind; mime: string; nombre: string }[] = [];
-        for (const m of medios) {
-          const path = await subirMedio(m, ev.id);
-          if (!path) continue;
-          if (m.kind === "foto") fotos.push(path);
-          else archivos.push({ path, tipo: m.kind, mime: m.mime, nombre: m.nombre });
-        }
-        await supabase
-          .from("evidencias")
-          .update({
-            fotografias: fotos,
-            datos_adicionales: { gps: lat != null && lng != null ? { lat, lng } : null, origen: "app_movil", archivos },
-            actualizado_en: new Date().toISOString(),
-          })
-          .eq("id", ev.id);
-        setSubiendo(false);
-      }
-
-      // Abre la cadena de custodia (evento de recolección).
-      await supabase.from("cadena_custodia").insert({
-        evidencia_id: ev.id,
-        tipo_evento: "recoleccion",
-        responsable: correo,
-        ubicacion: lat != null && lng != null ? `${lat}, ${lng}` : null,
-        notas: "Recolección en campo desde la app móvil.",
+      const clientId = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+      const { subida, offline, error } = await guardarEvidencia({
+        clientId,
+        tipo: tipo || null,
+        descripcion: descripcion.trim() || null,
+        lat,
+        lng,
+        correo,
+        incidenteId: incidenteId ?? null,
+        capturado_en: new Date().toISOString(),
+        medios: medios.map((m) => ({ kind: m.kind, uri: m.uri, nombre: m.nombre, mime: m.mime })),
       });
 
-      // Si viene desde un informe, se vincula la evidencia al incidente.
-      if (incidenteId) {
-        await supabase.from("vinculos").insert({
-          entidad_origen_tipo: "incidente", entidad_origen_id: incidenteId,
-          entidad_destino_tipo: "evidencia", entidad_destino_id: ev.id,
-          tipo_relacion: "EVIDENCIA",
-        });
+      if (offline) {
+        // Sin señal: la evidencia y sus archivos quedaron guardados y subirán al reconectar.
+        setTipo(""); setDescripcion(""); setMedios([]);
+        Alert.alert(
+          "Guardada sin conexión",
+          "No hay señal en este momento. La evidencia y sus archivos quedaron guardados en tu teléfono con la hora actual y se enviarán automáticamente en cuanto recuperes conexión.",
+          [{ text: "OK", onPress: () => nav.goBack() }]
+        );
+        return;
       }
+      if (!subida) { Alert.alert("Error al enviar", error ?? "Intenta de nuevo."); return; }
 
       setTipo(""); setDescripcion(""); setMedios([]);
-      Alert.alert("Evidencia registrada", `Folio ${ev.folio ?? "asignado"}. Cadena de custodia iniciada.`, [
+      Alert.alert("Evidencia registrada", "Cadena de custodia iniciada.", [
         { text: "OK", onPress: () => nav.goBack() },
       ]);
     } catch (e: any) {

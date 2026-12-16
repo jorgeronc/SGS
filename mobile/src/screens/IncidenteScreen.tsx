@@ -10,6 +10,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import { decode } from "base64-arraybuffer";
 import { supabase, BUCKET_FOTOS } from "../lib/supabase";
 import { getMiOficialValido } from "../lib/oficial";
+import { estaConectado } from "../lib/conectividad";
 import { getSitiosAsignados, getSitioAsignado, getSitiosSupervisados } from "../lib/unidad";
 import { getRolActual, esMando } from "../lib/rol";
 import BodycamBoton from "../components/BodycamBoton";
@@ -127,6 +128,15 @@ export default function IncidenteScreen() {
   async function enviar() {
     if (!tipo && !narrativa.trim()) return Alert.alert("Falta información", "Indica el tipo o la narrativa del incidente.");
     if (!sitioId) return Alert.alert("Falta el sitio", "Elige el sitio donde ocurrió el incidente.");
+    // Un incidente es crítico: la central debe verlo de inmediato. A diferencia
+    // de rondín/evidencia, NO se guarda para enviar después; sin señal se indica
+    // al guardia que debe llamar a la central o al supervisor del turno.
+    if (!(await estaConectado())) {
+      return Alert.alert(
+        "Sin conexión",
+        "En este momento su móvil no cuenta con conexión, para reportar un incidente en este momento debe llamar a la central o supervisor del turno."
+      );
+    }
     setEnviando(true);
     try {
       const guardia = await getMiOficialValido();

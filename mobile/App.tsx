@@ -18,6 +18,7 @@ import { getRolActual, esMando } from "./src/lib/rol";
 import { estadoSesion } from "./src/lib/sesion";
 import { sincronizarInspecciones } from "./src/lib/colaInspecciones";
 import { sincronizarRondines } from "./src/lib/colaRondines";
+import { sincronizarEvidencias } from "./src/lib/colaEvidencias";
 import { alCambiarRed } from "./src/lib/conectividad";
 import { sincronizarMiElemento } from "./src/lib/oficial";
 import type { RootStackParamList, TabParamList } from "./src/types";
@@ -143,13 +144,13 @@ export default function App() {
     } else { detenerRastreo(); detenerGeocercas(); }
   }, [logueado]);
 
-  // Colas offline (inspecciones y rondines): reintentan subir lo pendiente al
+  // Colas offline (inspecciones, rondines y evidencias): reintentan subir lo pendiente al
   // haber sesión, al volver a primer plano y EN CUANTO SE DETECTA RED (WiFi o
   // datos). Así el envío ocurre aunque el teléfono no tenga datos móviles (solo
   // WiFi) y aunque la app siga abierta al conectarse a la red.
   useEffect(() => {
     if (!logueado) return;
-    const vaciar = () => { sincronizarInspecciones(); sincronizarRondines(); };
+    const vaciar = () => { sincronizarInspecciones(); sincronizarRondines(); sincronizarEvidencias(); };
     vaciar();
     const sub = AppState.addEventListener("change", (s) => { if (s === "active") vaciar(); });
     const netUnsub = alCambiarRed((e) => { if (e.conectado) vaciar(); });

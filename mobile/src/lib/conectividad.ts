@@ -14,6 +14,19 @@ export function estadoDesde(s: NetInfoState): EstadoRed {
   return { conectado, tipo: s.type ?? null, wifi: s.type === "wifi" };
 }
 
+// Chequeo puntual de conectividad (one-shot). Útil para acciones que NO deben
+// hacerse sin señal (p. ej. levantar un incidente, que es crítico y requiere que
+// la central lo vea de inmediato).
+export async function estaConectado(): Promise<boolean> {
+  try {
+    const s = await NetInfo.fetch();
+    return estadoDesde(s).conectado;
+  } catch {
+    // Si no se puede determinar, no bloqueamos: que el envío real decida.
+    return true;
+  }
+}
+
 // Suscripción cruda (para lógica fuera de componentes, p. ej. App.tsx).
 export function alCambiarRed(cb: (e: EstadoRed) => void): () => void {
   const unsub = NetInfo.addEventListener((s) => cb(estadoDesde(s)));
