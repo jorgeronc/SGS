@@ -21,6 +21,11 @@ import { esErrorDeRed } from "./colaInspecciones";
 const CLAVE = "sgs_evidencias_pendientes";
 const DIR = `${FileSystem.documentDirectory}evidencias_pend/`;
 
+// Candado en memoria: evita drenados en paralelo (varios disparos al volver la
+// red) que crearían la misma evidencia más de una vez (fue la causa del
+// triplicado observado en pruebas).
+let drenando = false;
+
 export type KindMedio = "foto" | "video" | "audio" | "documento";
 
 export interface MedioPend {
@@ -137,8 +142,20 @@ async function subirUna(p: EvidenciaPendiente, diferido: boolean): Promise<void>
       })
       .select("id")
       .single();
-    if (error || !ev) throw error ?? new Error("No se pudo crear la evidencia.");
-    evId = (ev as any).id as string;
+    if (error) {
+      // 23505 = unique_violation: otra ejecución creó esta misma captura
+      // (mismo client_id) en una carrera. La reusamos en vez de duplicar.
+      if (String((error as any).code) === "23505") {
+        const { data: again } = await supabase
+          .from("evidencias").select("id").eq("datos_adicionales->>client_id", p.clientId).maybeSingle();
+        evId = (again as any)?.id ?? null;
+        if (!evId) throw error;
+      } else {
+        throw error;
+      }
+    } else {
+      evId = (ev as any).id as string;
+    }
   }
 
   // 2) Subir medios en streaming a rutas DETERMINISTAS (con upsert: reintentar
@@ -221,19 +238,25 @@ export async function guardarEvidencia(
 // Reintenta subir las evidencias pendientes. Conserva en cola cualquier fallo
 // (evidencia = no perder); solo libera los archivos del disco al subir con éxito.
 export async function sincronizarEvidencias(): Promise<number> {
-  const cola = await leerCola();
-  if (!cola.length) return 0;
-  const quedan: EvidenciaPendiente[] = [];
-  let subidas = 0;
-  for (const p of cola) {
-    try {
-      await subirUna(p, true);
-      await borrarMediosDurable(p.medios);
-      subidas++;
-    } catch {
-      quedan.push(p);
+  if (drenando) return 0; // otro drenado ya está en curso
+  drenando = true;
+  try {
+    const cola = await leerCola();
+    if (!cola.length) return 0;
+    const quedan: EvidenciaPendiente[] = [];
+    let subidas = 0;
+    for (const p of cola) {
+      try {
+        await subirUna(p, true);
+        await borrarMediosDurable(p.medios);
+        subidas++;
+      } catch {
+        quedan.push(p);
+      }
     }
+    await escribirCola(quedan);
+    return subidas;
+  } finally {
+    drenando = false;
   }
-  await escribirCola(quedan);
-  return subidas;
 }

@@ -150,7 +150,35 @@ export default function App() {
   // WiFi) y aunque la app siga abierta al conectarse a la red.
   useEffect(() => {
     if (!logueado) return;
-    const vaciar = () => { sincronizarInspecciones(); sincronizarRondines(); sincronizarEvidencias(); };
+    // Avisa al guardia (notificación local) cuando algo que quedó guardado sin
+    // señal ya subió a SGS. El conteo viene de la cola: solo cuenta lo que estaba
+    // pendiente (lo enviado en vivo no dispara aviso).
+    const avisarSync = async (n: number, singular: string, plural: string) => {
+      if (n <= 0) return;
+      try {
+        await Notifications.scheduleNotificationAsync({
+          content: {
+            title: "SGS · Sincronización",
+            body: n === 1
+              ? `Tu ${singular} fuera de línea ya se sincronizó con SGS.`
+              : `${n} ${plural} fuera de línea ya se sincronizaron con SGS.`,
+          },
+          trigger: null,
+        });
+      } catch { /* sin permiso de notificaciones: no bloquea la sincronización */ }
+    };
+    const vaciar = async () => {
+      // Las tres colas tienen su propio candado interno, así que disparos
+      // solapados (app al frente + red recuperada) no duplican.
+      const [ron, evi, ins] = await Promise.all([
+        sincronizarRondines(),
+        sincronizarEvidencias(),
+        sincronizarInspecciones(),
+      ]);
+      await avisarSync(ron, "rondín", "rondines");
+      await avisarSync(evi, "evidencia", "evidencias");
+      await avisarSync(ins, "inspección", "inspecciones");
+    };
     vaciar();
     const sub = AppState.addEventListener("change", (s) => { if (s === "active") vaciar(); });
     const netUnsub = alCambiarRed((e) => { if (e.conectado) vaciar(); });

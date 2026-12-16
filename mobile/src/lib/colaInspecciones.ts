@@ -10,6 +10,11 @@ import { supabase, BUCKET_FOTOS } from "./supabase";
 
 const CLAVE = "sgs_inspecciones_pendientes";
 
+// Candado en memoria: evita que varios disparos de sincronización (inicio, app
+// al frente, y al volver la red — NetInfo emite varios eventos casi a la vez)
+// drenen la cola EN PARALELO e inserten lo mismo más de una vez.
+let drenando = false;
+
 export interface ItemInspeccion {
   codigo_item: string | null;
   descripcion: string | null;
@@ -210,20 +215,26 @@ export async function guardarInspeccion(
 
 // Reintenta subir las inspecciones pendientes. Devuelve cuántas se subieron.
 export async function sincronizarInspecciones(): Promise<number> {
-  const cola = await leerCola();
-  if (!cola.length) return 0;
-  const quedan: InspeccionPendiente[] = [];
-  let subidas = 0;
-  for (const p of cola) {
-    try {
-      await subirUna(p);
-      subidas++;
-    } catch {
-      quedan.push(p);
+  if (drenando) return 0; // otro drenado ya está en curso
+  drenando = true;
+  try {
+    const cola = await leerCola();
+    if (!cola.length) return 0;
+    const quedan: InspeccionPendiente[] = [];
+    let subidas = 0;
+    for (const p of cola) {
+      try {
+        await subirUna(p);
+        subidas++;
+      } catch {
+        quedan.push(p);
+      }
     }
+    await escribirCola(quedan);
+    return subidas;
+  } finally {
+    drenando = false;
   }
-  await escribirCola(quedan);
-  return subidas;
 }
 
 // Utilidad: lee una foto local (uri) a base64 para respaldo offline.

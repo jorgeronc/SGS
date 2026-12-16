@@ -15,6 +15,10 @@ import { esErrorDeRed } from "./colaInspecciones";
 
 const CLAVE = "sgs_rondines_pendientes";
 
+// Candado en memoria: evita drenados en paralelo (varios disparos al volver la
+// red) que insertarían el mismo paso más de una vez.
+let drenando = false;
+
 export interface RondinPendiente {
   clientId: string;
   codigo: string;
@@ -94,19 +98,25 @@ export async function guardarRondin(
 // Un error de servidor (no de red) también descarta el pendiente, para no dejar
 // atascada la cola con un paso que el servidor nunca aceptará.
 export async function sincronizarRondines(): Promise<number> {
-  const cola = await leerCola();
-  if (!cola.length) return 0;
-  const quedan: RondinPendiente[] = [];
-  let subidas = 0;
-  for (const p of cola) {
-    try {
-      await subirUno(p, true);
-      subidas++;
-    } catch (e: any) {
-      if (esErrorDeRed(e)) quedan.push(p); // sigue sin señal: conservar
-      // error de servidor: se descarta (no se reencola)
+  if (drenando) return 0; // otro drenado ya está en curso
+  drenando = true;
+  try {
+    const cola = await leerCola();
+    if (!cola.length) return 0;
+    const quedan: RondinPendiente[] = [];
+    let subidas = 0;
+    for (const p of cola) {
+      try {
+        await subirUno(p, true);
+        subidas++;
+      } catch (e: any) {
+        if (esErrorDeRed(e)) quedan.push(p); // sigue sin señal: conservar
+        // error de servidor: se descarta (no se reencola)
+      }
     }
+    await escribirCola(quedan);
+    return subidas;
+  } finally {
+    drenando = false;
   }
-  await escribirCola(quedan);
-  return subidas;
 }
