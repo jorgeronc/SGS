@@ -1,9 +1,10 @@
 import * as Location from "expo-location";
-import { supabase } from "./supabase";
 import { getMiOficialValido } from "./oficial";
+import { guardarRondin } from "./colaRondines";
 
 export interface RondinResultado {
   ok: boolean;
+  offline?: boolean;      // true: no había señal; el paso quedó en cola y subirá al reconectar
   error?: string;
   punto?: string;
   distancia_m?: number | null;
@@ -14,9 +15,11 @@ export interface RondinResultado {
 }
 
 // Registra el paso de un guardia por un punto de control (por su código QR/NFC).
-// Toma la identidad del guardia ("Mi elemento") y el GPS, y llama a
-// rpc_rondin_marcar, que calcula la distancia guardia↔etiqueta y si está dentro
-// de la geocerca (radio + margen). Devuelve esos datos para avisar al guardia.
+// Toma la identidad del guardia ("Mi elemento") y el GPS (capturado AQUÍ, en el
+// momento del escaneo) y lo entrega a la cola de rondines: si hay señal se envía
+// de inmediato (rpc_rondin_marcar calcula distancia↔geocerca y la devuelve para
+// avisar al guardia); si NO hay señal, el paso se guarda en el dispositivo con su
+// hora real y se sincroniza al reconectar — sin perder el cumplimiento del rondín.
 export async function marcarRondin(
   codigo: string,
   novedad?: string,
@@ -41,16 +44,25 @@ export async function marcarRondin(
     /* sin GPS: el paso igual se registra (sin validación de geocerca) */
   }
 
-  const { data, error } = await supabase.rpc("rpc_rondin_marcar", {
-    p_codigo: cod,
-    p_personal: oficial?.personalId ?? null,
-    p_lat: lat,
-    p_lng: lng,
-    p_novedad: novedad?.trim() || null,
-    p_metodo: metodo,
+  const clientId = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  const { subida, offline, error, resultado } = await guardarRondin({
+    clientId,
+    codigo: cod,
+    personalId: oficial?.personalId ?? null,
+    turnoId: null,
+    lat,
+    lng,
+    novedad: novedad?.trim() || null,
+    metodo,
+    capturado_en: new Date().toISOString(),
   });
-  if (error) return { ok: false, error: error.message };
-  const r = (data ?? {}) as any;
+
+  // Sin señal: el paso quedó guardado y se enviará al reconectar.
+  if (offline) return { ok: true, offline: true, metodo };
+  // Error real del servidor (p. ej. código de punto no reconocido).
+  if (!subida) return { ok: false, error };
+
+  const r = (resultado ?? {}) as any;
   return {
     ok: true, metodo,
     punto: r.punto ?? undefined,

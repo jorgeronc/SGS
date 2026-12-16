@@ -17,6 +17,7 @@ import { iniciarGeocercas, detenerGeocercas } from "./src/lib/geocercas";
 import { getRolActual, esMando } from "./src/lib/rol";
 import { estadoSesion } from "./src/lib/sesion";
 import { sincronizarInspecciones } from "./src/lib/colaInspecciones";
+import { sincronizarRondines } from "./src/lib/colaRondines";
 import { alCambiarRed } from "./src/lib/conectividad";
 import { sincronizarMiElemento } from "./src/lib/oficial";
 import type { RootStackParamList, TabParamList } from "./src/types";
@@ -142,15 +143,16 @@ export default function App() {
     } else { detenerRastreo(); detenerGeocercas(); }
   }, [logueado]);
 
-  // Cola offline de inspecciones: reintenta subir las pendientes al haber sesión,
-  // al volver a primer plano y EN CUANTO SE DETECTA RED (WiFi o datos). Así el
-  // envío ocurre aunque el teléfono no tenga datos móviles (solo WiFi) y aunque
-  // la app siga abierta al conectarse a la red.
+  // Colas offline (inspecciones y rondines): reintentan subir lo pendiente al
+  // haber sesión, al volver a primer plano y EN CUANTO SE DETECTA RED (WiFi o
+  // datos). Así el envío ocurre aunque el teléfono no tenga datos móviles (solo
+  // WiFi) y aunque la app siga abierta al conectarse a la red.
   useEffect(() => {
     if (!logueado) return;
-    sincronizarInspecciones();
-    const sub = AppState.addEventListener("change", (s) => { if (s === "active") sincronizarInspecciones(); });
-    const netUnsub = alCambiarRed((e) => { if (e.conectado) sincronizarInspecciones(); });
+    const vaciar = () => { sincronizarInspecciones(); sincronizarRondines(); };
+    vaciar();
+    const sub = AppState.addEventListener("change", (s) => { if (s === "active") vaciar(); });
+    const netUnsub = alCambiarRed((e) => { if (e.conectado) vaciar(); });
     return () => { sub.remove(); netUnsub(); };
   }, [logueado]);
 

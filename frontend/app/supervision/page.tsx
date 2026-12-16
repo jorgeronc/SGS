@@ -18,6 +18,7 @@ interface Paso {
   id: string; fecha_hora: string; latitud: number | null; longitud: number | null; novedad: string | null;
   personalId: string; guardia: string; punto: string; sitio: string;
   dentro: boolean | null; distancia: number | null; metodo: string | null;
+  diferido: boolean; registradoEn: string | null;
 }
 
 // Supervisión de rondín (pestaña "En vivo"): filtros en cascada (fecha → cliente →
@@ -62,7 +63,7 @@ function SupervisionEnVivo() {
       const ids = ((pts as any[]) ?? []).map((p) => p.id);
       if (ids.length === 0) { setPasos([]); setRuta([]); setCargando(false); return; }
       let q = supabase.from("rondines")
-        .select("id, fecha_hora, latitud, longitud, novedad, personal_id, distancia_m, dentro_geocerca, metodo, punto:puntos_control(nombre, sitio:sitios(nombre)), guardia:personal(persona:personas(nombre, apellido_paterno, apellido_materno))")
+        .select("id, fecha_hora, latitud, longitud, novedad, personal_id, distancia_m, dentro_geocerca, metodo, datos_adicionales, creado_en, punto:puntos_control(nombre, sitio:sitios(nombre)), guardia:personal(persona:personas(nombre, apellido_paterno, apellido_materno))")
         .in("punto_id", ids).eq("estatus", "activo")
         .gte("fecha_hora", desde).lte("fecha_hora", hasta).order("fecha_hora", { ascending: true });
       if (guardiaId) q = q.eq("personal_id", guardiaId);
@@ -71,6 +72,7 @@ function SupervisionEnVivo() {
         id: r.id, fecha_hora: r.fecha_hora, latitud: r.latitud, longitud: r.longitud, novedad: r.novedad,
         personalId: r.personal_id, guardia: nombreGuardia(r.guardia), punto: r.punto?.nombre ?? "Punto", sitio: r.punto?.sitio?.nombre ?? "—",
         dentro: r.dentro_geocerca, distancia: r.distancia_m, metodo: r.metodo,
+        diferido: !!r.datos_adicionales?.diferido, registradoEn: r.creado_en ?? null,
       })));
 
       if (guardiaId) {
@@ -207,6 +209,12 @@ function SupervisionEnVivo() {
                                     {p.metodo ? ` · ${p.metodo === "nfc" ? "NFC" : p.metodo === "manual" ? "Manual" : "QR"}` : ""}
                                     {conNovedad(p.novedad) ? ` · ⚠ ${p.novedad}` : " · Sin novedad"}
                                     {p.dentro === false && <span style={{ color: "#b00020", fontWeight: 700 }}> · ⚠ fuera de rango ({p.distancia ?? "?"} m)</span>}
+                                    {p.diferido && (
+                                      <span
+                                        title={p.registradoEn ? `Capturado ${new Date(p.fecha_hora).toLocaleString()} · sincronizado ${new Date(p.registradoEn).toLocaleString()}` : undefined}
+                                        style={{ color: "#8a6d00", fontWeight: 700 }}
+                                      > · ⏱ fuera de línea{p.registradoEn ? ` (sincronizado ${new Date(p.registradoEn).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})` : ""}</span>
+                                    )}
                                     {"  "}<Link href={`/rondines/${p.id}`}>ver registro →</Link>
                                   </span>
                                 </div>

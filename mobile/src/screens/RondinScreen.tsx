@@ -71,6 +71,13 @@ export default function RondinScreen() {
     setEnviando(false);
     if (!r.ok) { Alert.alert("No se registró", r.error ?? "Intenta de nuevo."); return; }
     setRes(r);
+    if (r.offline) {
+      // Sin señal: el paso quedó guardado con su hora real y se enviará al reconectar.
+      Alert.alert("Guardado sin conexión",
+        "No hay señal en este momento. El paso quedó registrado en tu teléfono con la hora actual y se enviará automáticamente en cuanto recuperes conexión.");
+      setFase("hecho");
+      return;
+    }
     if (r.dentro === false) {
       const permitido = (r.radio_m ?? 0) + (r.margen_m ?? 0);
       Alert.alert("⚠ Fuera de rango",
@@ -141,9 +148,14 @@ export default function RondinScreen() {
 
       {fase === "hecho" && (
         <View style={styles.hecho}>
-          <Ionicons name={res?.dentro === false ? "warning" : "checkmark-circle"} size={72} color={res?.dentro === false ? T.danger : "#2e9e6b"} />
-          <Text style={styles.hechoTxt}>Paso registrado</Text>
+          <Ionicons name={res?.offline ? "cloud-offline" : res?.dentro === false ? "warning" : "checkmark-circle"} size={72} color={res?.offline ? T.textMute : res?.dentro === false ? T.danger : "#2e9e6b"} />
+          <Text style={styles.hechoTxt}>{res?.offline ? "Guardado sin conexión" : "Paso registrado"}</Text>
           {res?.punto ? <Text style={[styles.sub, { textAlign: "center" }]}>{res.punto} · {metodo === "nfc" ? "NFC" : "QR"}</Text> : <Text style={styles.sub}>{codigo}</Text>}
+          {res?.offline && (
+            <Text style={{ color: T.textMute, textAlign: "center", fontSize: 13 }}>
+              Se enviará automáticamente al recuperar señal (con la hora de ahora).
+            </Text>
+          )}
           {res?.distancia_m != null && (
             <Text style={{ color: res.dentro === false ? T.danger : "#2e9e6b", fontWeight: "700", fontSize: 14 }}>
               {res.dentro === false
