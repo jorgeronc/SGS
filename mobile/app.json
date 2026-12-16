@@ -3,6 +3,12 @@
     "name": "SGS Móvil",
     "slug": "sgs-movil",
     "version": "1.0.0",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/d6052d9c-0653-476f-999a-198b706ee552"
+    },
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
