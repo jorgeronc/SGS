@@ -178,9 +178,16 @@ async function subirUna(p: InspeccionPendiente): Promise<void> {
 // NO es "sin conexión". Solo los fallos de fetch/timeout se tratan como offline.
 export function esErrorDeRed(e: any): boolean {
   if (!e) return false;
-  if (e.code || e.details || e.hint) return false; // respuesta del servidor
+  // Un error REAL del servidor (PostgREST/Postgres) SIEMPRE trae un `code` no
+  // vacío (SQLSTATE como "23505"/"42501", o "PGRST###"). postgrest-js NO llena
+  // `code` ni `hint` para fallos de fetch del cliente, pero SÍ llena `details`
+  // (con el stack del FetchError). Por eso nos basamos SOLO en `code` para
+  // distinguir "respondió el servidor" de "no hubo red": mirar `details` (como
+  // antes) clasificaba mal los errores de red como de servidor y NO se encolaba.
+  const code = e.code != null ? String(e.code) : "";
+  if (code) return false; // el servidor respondió (dato/permiso), no es falta de red
   const msg = String(e?.message ?? e).toLowerCase();
-  return e instanceof TypeError || /network|fetch|timeout|connection|offline|failed to/.test(msg);
+  return e instanceof TypeError || /network|fetch|timeout|connection|offline|failed to|abort/.test(msg);
 }
 
 // Guarda una inspección: intenta subirla; si falla, la encola para reintentar
